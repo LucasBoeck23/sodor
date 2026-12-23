@@ -1,0 +1,52 @@
+:root { --papel: #f7f0de; --tinta: #33291f; --linha: #cdbd9b; --verm: #a8392c; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #4a3527; color: var(--tinta); font: 15px/1.4 system-ui, sans-serif; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+button { font: inherit; color: inherit; background: #fffaf0; border: 1px solid var(--linha); border-radius: 7px; padding: 6px 11px; cursor: pointer; }
+button:hover { background: #fff; border-color: #a8946a; }
+button[aria-pressed=true] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+:focus-visible { outline: 3px solid #e0a526; outline-offset: 1px; }
+#painel { position: fixed; left: 16px; bottom: 16px; width: 410px; max-width: calc(100vw - 32px); padding: 12px 14px; background: var(--papel); border-radius: 12px; box-shadow: 0 6px 22px #0006; }
+#trens, #cargas, .linha { display: flex; gap: 6px; align-items: center; }
+#trens { flex-wrap: wrap; }
+#trens button { flex: 1; display: flex; gap: 8px; align-items: center; font-weight: 600; }
+#trens i { font: 700 13px/24px Georgia, serif; width: 24px; height: 24px; border-radius: 50%; color: #fff; text-align: center; text-shadow: 0 1px 2px #0009; }
+#estado { margin: 9px 2px; min-height: 1.4em; }
+.linha { margin-top: 9px; gap: 10px; }
+.linha label { display: flex; gap: 8px; align-items: center; flex: 1; }
+#vel { flex: 1; min-width: 0; accent-color: var(--verm); }
+#auto { accent-color: var(--verm); }
+#cargas { flex-wrap: wrap; }
+#cargas { gap: 4px; }
+#cargas button { padding: 4px 7px; font-size: 14px; }
+#partir { width: 78px; background: var(--verm); border-color: var(--verm); color: #fff; font-weight: 600; }
+#partir.on { background: #2f6b46; border-color: #2f6b46; }
+#camera { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 6px; }
+#camera select { font: inherit; padding: 0 10px; border: 0; border-radius: 8px; box-shadow: 0 3px 10px #0004; }
+#camera button { box-shadow: 0 3px 10px #0004; }
+#ajuda { position: fixed; right: 16px; top: 12px; margin: 0; padding: 8px 12px; background: #33291fcc; color: var(--papel); border-radius: 8px; font-size: 14px; }
+#aviso { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 8px; background: var(--tinta); color: var(--papel); opacity: 0; transition: opacity .2s; pointer-events: none; }
+#aviso.on { opacity: 1; }
+#carregando { position: fixed; inset: 0; display: grid; place-items: center; background: #4a3527; color: var(--papel); font: 24px Georgia, serif; transition: opacity .5s; pointer-events: none; }
+.pronto #carregando { opacity: 0; }
+@media (max-width: 760px) { #ajuda { display: none; } #camera { bottom: auto; top: 16px; } }
+
+/* Oficina */
+#itens { position: fixed; left: 16px; top: 16px; max-height: calc(100vh - 32px); overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 10px; background: var(--papel); border-radius: 12px; }
+#itens button { text-align: left; }
+#bancada { position: fixed; right: 16px; top: 16px; width: 290px; display: grid; gap: 10px; }
+#ajustes:not(:empty) { display: grid; gap: 8px; padding: 12px 14px; background: var(--papel); border-radius: 12px; }
+#ajustes label { display: grid; grid-template-columns: 78px 1fr 44px; gap: 8px; align-items: center; }
+#ajustes input { min-width: 0; accent-color: var(--verm); }
+#ajustes output { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Contador de quadros */
+#fps { position: fixed; left: 16px; top: 12px; display: flex; gap: 10px; align-items: center; padding: 6px 8px 6px 12px; background: #33291fcc; color: var(--papel); border-radius: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+#fps b { font-size: 17px; min-width: 72px; }
+#fps span { min-width: 210px; }
+#fps button { color: var(--tinta); padding: 4px 9px; }
+#fps button[aria-pressed=true] { background: #e0a526; border-color: #e0a526; color: var(--tinta); }
+
+/* Cada painel é isolado: mudar um texto não recalcula o resto da página. */
+#painel, #fps, #aviso, #camera, #ajuda, #itens, #bancada { contain: layout style; }

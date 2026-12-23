@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sodor</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="src/main.js"></script>
+</head>
+<body>
+<canvas></canvas>
+<div id="carregando">Montando a maquete…</div>
+<div id="fps"><b></b><span></span><button id="destravar" aria-pressed="false" title="Desenha sem esperar a tela, para medir o máximo da máquina">Destravar</button></div>
+<nav id="camera">
+  <button id="mais" aria-label="Aproximar">+</button>
+  <button id="menos" aria-label="Afastar">−</button>
+  <button id="ilha">Ver a ilha</button>
+  <select id="mapa" aria-label="Escolher o mapa"></select>
+</nav>
+<p id="ajuda">Arraste para mover, botão direito gira, roda aproxima.<br>Clique nas setas amarelas para mudar os desvios.</p>
+<div id="aviso" role="status"></div>
+<section id="painel" aria-label="Controle dos trens">
+  <div id="trens"></div>
+  <p id="estado"></p>
+  <div class="linha">
+    <button id="partir">Parar</button>
+    <label>Velocidade <input id="vel" type="range" min="20" max="100"></label>
+    <button id="seguir">Seguir</button>
+  </div>
+  <div class="linha"><span>Carga</span><div id="cargas"></div></div>
+  <label class="linha"><input id="auto" type="checkbox"> Desviar sozinho quando a via estiver ocupada</label>
+</section>
+</body>
+</html>
