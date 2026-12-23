@@ -18,6 +18,9 @@ const KEYS = [
 /** Parte das casas com luz acesa em cada hora. */
 const HOMES = [[0, 0.3], [2, 0.12], [4.5, 0.16], [6, 0.5], [7.2, 0], [17, 0], [18.8, 0.85], [22, 0.8], [24, 0.3]];
 
+/** Um estilo pode corrigir a luz do dia: apply(out) recebe o resultado de skyAt. */
+export const grade = { apply: null };
+export function regrade(apply) { grade.apply = apply; const h = daylight.hour; daylight.hour = -1; setHour(h); }
 const between = (list, at, h) => { let i = 1; while (i < list.length - 1 && at(list[i]) < h) i++; const a = list[i - 1], b = list[i]; return [a, b, clamp01((h - at(a)) / (at(b) - at(a)))]; };
 /** Tudo o que depende da hora (0 a 24). out é reaproveitado, para não criar objetos a cada quadro. */
 export function skyAt(hour, out = { sun: new T.Vector3(), light: new T.Color(), sky: new T.Color(), ground: new T.Color(), air: new T.Color() }) {
@@ -27,6 +30,7 @@ export function skyAt(hour, out = { sun: new T.Vector3(), light: new T.Color(), 
   out.sun.set(-Math.cos(turn) * 1.1, 0.28 + 0.77 * Math.sin(turn), 0.32).normalize();
   for (const name of ['light', 'sky', 'ground']) out[name].copy(a[name]).lerp(b[name], k);
   out.power = mix('power'); out.ambient = mix('ambient'); out.back = mix('back');
+  grade.apply?.(out);
   const [c, d, q] = between(HOMES, p => p[0], h);
   out.homes = c[1] + (d[1] - c[1]) * q;
   out.night = Math.max(smooth(17.1, 18.6, h), smooth(6.9, 5.5, h));
@@ -88,7 +92,7 @@ T.ShaderChunk.lights_pars_begin += `
     return sum;
   }`;
 T.ShaderChunk.opaque_fragment += `
-  #if defined(LAMBERT) || defined(PHONG)
+  #if defined(LAMBERT) || defined(PHONG) || defined(STANDARD)
     if (uHaze.w > 0.) { float q = dot(vViewPosition, vViewPosition); gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze.rgb, 1. - exp(-q / 95000.)); }
   #endif`;
 T.ShaderChunk.lights_fragment_end += `

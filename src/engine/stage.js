@@ -185,8 +185,8 @@ export function createStage(canvas, background = 0x4a3527, reach = 190) {
       if (!o.isMesh || o.isInstancedMesh || !o.frustumCulled) return;
       const u = o.userData;
       if (u.radius === undefined) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); u.radius = o.geometry.boundingSphere.radius; u.casts = o.castShadow; }
-      const { far, near } = o.geometry.userData;
-      if (view.size > 130) { if (far) o.geometry = far(); } else if (near) o.geometry = near;
+      const { far, near } = o.geometry.userData, farAt = (near ?? o.geometry).userData.farAt ?? 130;
+      if (view.size > farAt) { if (far) o.geometry = far(); } else if (near) o.geometry = near;
       o.layers.mask = u.radius > view.size * 0.0012 ? 1 : 0;
       o.castShadow = u.casts && u.radius > view.size * 0.011;
     });
@@ -198,12 +198,20 @@ export function createStage(canvas, background = 0x4a3527, reach = 190) {
   const full = new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const post = new T.Scene(), quad = new T.Mesh(full, fxaa), flat = new T.Camera();
   quad.frustumCulled = false;
+  let lens = null;
   post.add(quad);
 
   const stage = { scene, world, live, renderer, ms: 0, ratio: 1, width: 0, height: 0, frames: 0, shadowRedraws: 0, shadowAdds: 0, render,
     /** Avisa que algo parado mudou. Com o objeto, soma só a sombra dele; sem nada, refaz a sombra toda. */
     touch: object => { if (object) added.push(object); else dirty = true; } };
   /** ratio = 1 é a resolução da tela, com teto de Full HD em pixels. */
+  /** Troca o passe final por outro, que também recebe a profundidade (uDepth) e o olhar da câmera (uLens). fragment = GLSL com main(). */
+  stage.setLens = fragment => {
+    target.depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType);
+    lens = { ...fxaa.uniforms, uDepth: { value: target.depthTexture }, uLens: { value: new T.Vector4() } };
+    quad.material = new T.ShaderMaterial({ uniforms: lens, vertexShader: fxaa.vertexShader, fragmentShader: FXAA.replace('void main()', 'void edges()').replaceAll('gl_FragColor', 'soft') .replace('float luma', 'vec4 soft; float luma') + fragment, depthTest: false, depthWrite: false, toneMapped: false });
+    resize();
+  };
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio, Math.sqrt(MAX_PIXELS / (w * h)));
     if (renderer.getPixelRatio() !== dpr || canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); }
@@ -244,6 +252,8 @@ export function createStage(canvas, background = 0x4a3527, reach = 190) {
     cullTiny(view);
     renderer.setRenderTarget(target);
     renderer.render(scene, view.cam);
+    // x = alcance da profundidade (0 na vista da cabine), y = distância em foco, z = altura da vista, w = tempo para o grão
+    if (lens) lens.uLens.value.set(view.first ? 0 : view.cam.far - view.cam.near, 1000 - view.cam.near, view.size, stage.frames % 64);
     renderer.setRenderTarget(null);
     renderer.render(post, flat);
     stage.frames++;

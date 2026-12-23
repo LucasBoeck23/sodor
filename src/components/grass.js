@@ -173,7 +173,7 @@ const geometryOf = (raw, name, size) => {
 };
 
 /** Cada tufo: 3 folhas curvas, que afinam até a ponta. */
-export function createGrass(field, { count = 176, params = GRASS } = {}) {
+export function createGrass(field, { count = 176, params = GRASS, body } = {}) {
   const v = [];
   for (let i = 0; i < 3; i++) for (const [side, h] of [[-1, 0], [1, 0], [-0.75, 0.5], [-0.75, 0.5], [1, 0], [0.75, 0.5], [-0.75, 0.5], [0.75, 0.5], [0, 1]]) v.push(i, side, h);
   const split = v.length / 3; // de longe, cada folha é um triângulo só
@@ -181,7 +181,7 @@ export function createGrass(field, { count = 176, params = GRASS } = {}) {
   return { params, ...createCarpet(field, geometryOf(v, 'blade', 3), {
     count, base: 0.125, limits: { near: 200, far: 470 }, lod: { at: 72, split }, attributes: 'attribute vec3 blade;',
     set(a, b) { a.set(params.altura, params.largura, params.vento, params.variacao); b.set(params.manchas, params.brilho, 0, 0); },
-    body: `
+    body: body ?? `
         float zone = patches(at), h = blade.z, spin = rnd.z * 6.283 + blade.x * 2.2;
         float tall = uA.x * (1. + (rnd.w - .5) * uA.w * 2.) * (.55 + .45 * gr.w) * size * mix(1., .55 + zone * .95, uB.x) * (1. - blade.x * .13);
         float wide = uA.y * (wideCell / .35 * .5 + .5) * size;

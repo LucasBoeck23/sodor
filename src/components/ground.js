@@ -4,7 +4,8 @@ import * as T from '../../vendor/three.min.js';
 import { noiseUniform, noiseGLSL } from '../engine/noise.js';
 import { receiveLight } from '../engine/daylight.js';
 
-export function createGround(field) {
+/** finish(shader) = acabamento extra de uma direção artística. */
+export function createGround(field, finish) {
   const W = field.nx - 1, H = field.nz - 1, uniforms = { uSurf: { value: field.surface }, uTint: { value: field.tint }, uLattice: noiseUniform };
   const lift = height => s => {
     Object.assign(s.uniforms, uniforms);
@@ -34,6 +35,7 @@ export function createGround(field) {
         if (rock > 0.) k = mix(k, .74 + .34 * gn(vec2(sf.x * 2.3 + n * .8, 3.)) + .26 * (gn(vec2(sf.x * 7., n * 3.)) - .5), rock);
         diffuseColor.rgb *= k;
         diffuseColor.rgb *= mix(vec3(1.), vec3(.6, .57, .52), sand * smoothstep(.5, .16, sf.x + (n - .5) * .16));`);
+    finish?.(s);
   };
   const depth = new T.MeshDepthMaterial();
   depth.onBeforeCompile = lift('surf().x');

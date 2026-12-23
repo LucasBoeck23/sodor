@@ -193,9 +193,10 @@ export function createWater(field, width, depth, { river = () => null, params = 
     }
   }
   pos = aSea = aFlow = idx = seen = dist = sea = null; // só serviam para montar a malha
+  let now = 0; // relógio próprio: mudar a velocidade não faz a onda pular
   return { object, params, update(dt, t, view) {
     if (view) show(view);
-    u.uT.value = t;
+    u.uT.value = now += dt * (params.passo ?? 1);
     u.uSpeed.value = params.ritmo;
     u.uP.value.set(params.ondas, params.espuma, params.correnteza, params.brilho);
   } };

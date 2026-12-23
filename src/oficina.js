@@ -3,26 +3,21 @@ import * as T from '../vendor/three.min.js';
 import { createStage } from './engine/stage.js';
 import { createCamera } from './engine/camera.js';
 import { createField } from './engine/field.js';
-import { Bag, matte, rng } from './engine/geo.js';
+import { rng } from './engine/geo.js';
+import { art } from './art/catalog.js';
 import { clock } from './engine/skins.js';
 import { setHour } from './engine/daylight.js';
-import { createGround } from './components/ground.js';
-import { createGrass, createFlowers, GRASS, FLOWERS } from './components/grass.js';
+import { GRASS, FLOWERS } from './components/grass.js';
 import { createWater, WATER } from './components/water.js';
 import { createSmoke, SMOKE } from './components/smoke.js';
-import { createForest, SPECIES } from './components/trees.js';
-import { createLocomotive, createTender } from './components/locomotive.js';
-import { createWagon } from './components/wagon.js';
-import { createBoat } from './components/boat.js';
-import { house, church, station, freightYard, waterTower, lighthouse, windmill, castle, roundhouse, barn } from './components/buildings.js';
-import { rock, reeds, lilies, crop, haystack, well, lamp, cart } from './components/props.js';
-import { bench } from './components/furniture.js';
-import { person, sheep } from './components/figures.js';
 import { TRAINS, CARGOS } from './core/map.js';
+import { frontOf, dimOf } from './core/sim.js';
 import { noise, smooth } from './world/terrain.js';
 
+const { Bag, matte, createGround, createGrass, createFlowers, createForest, SPECIES, createLocomotive, createTender, createWagon, createBoat, house, church, station, freightYard, waterTower, lighthouse, windmill, castle, roundhouse, barn, rock, reeds, lilies, crop, haystack, well, lamp, cart, bench, person, sheep } = art;
 const canvas = document.querySelector('canvas'), $ = s => document.querySelector(s);
 const stage = createStage(canvas, 0x6b5a48), view = createCamera(canvas);
+art.prepare(stage);
 
 // Chão de teste: um gramado com uma colina e um caminho.
 function lawn() {
@@ -78,14 +73,17 @@ const ITEMS = {
     root.add(...createForest(Object.fromEntries(n.map((k, i) => [k, [0, 1, 2].map(j => [(i - (n.length - 1) / 2) * 3.4 + j * 1.2 - 1, 0, j * 4 - 4])])), rng(9)));
   } },
   ...Object.fromEntries(TRAINS.map(spec => [`Trem ${spec.name}`, { size: 15, y: 2, params: { velocidade: 4 }, ranges: { velocidade: [0, 10] }, build(root, p) {
-    const cars = [[createLocomotive(spec), 3]];
-    if (spec.tender) cars.push([createTender(spec), -2.45]);
-    const w = createWagon();
-    w.setLoad(spec.cargo, 1);
-    cars.push([w, spec.tender ? -7 : -2.75]);
-    const b = new Bag();
-    for (const x of [-0.72, 0.72]) b.box(0.13, 0.22, 24, 0xa9adb0, x, 0.31, 0);
-    for (let z = -11.6; z < 12; z += 0.85) b.box(2.15, 0.16, 0.36, 0x5d4634, 0, 0.12, z);
+    const { stock } = art, cars = [];
+    const first = dimOf(stock, 'loco', spec), long = first.len + (spec.tender ? 14 : 8);
+    let end = long / 2; // engatados na mesma folga do jogo
+    const couple = (kind, car) => { const dim = dimOf(stock, kind, spec); cars.push([car, end - frontOf(dim) - (dim.off ?? 0)]); end -= dim.len + stock.gap; };
+    couple('loco', createLocomotive(spec));
+    if (spec.tender) couple('tender', createTender(spec));
+    if (spec.coaches && art.createCoach) couple('coach', art.createCoach(spec));
+    else { const w = createWagon(); w.setLoad(spec.cargo, 1); couple('wagon', w); }
+    const b = new Bag(), reach = Math.max(12, long / 2 + 3);
+    for (const x of [-art.gauge, art.gauge]) b.box(art.gauge > 0.7 ? 0.13 : 0.06, 0.22, reach * 2, 0xa9adb0, x, 0.31, 0);
+    for (let z = 0.4 - reach; z < reach; z += 0.85) b.box(2.15, 0.16, 0.36, 0x5d4634, 0, 0.12, z);
     root.add(b.mesh(matte));
     for (const [c, z] of cars) { c.object.position.set(0, RAIL, z); root.add(c.object); }
     let odo = 0;
@@ -178,6 +176,7 @@ requestAnimationFrame(function frame(now) {
   view.update(dt, null);
   clock.value = time;
   tick?.(dt, time);
+  art.update(stage);
   stage.render(view, raw);
 });
 window.oficina = { setHour, stage, view, show, nomes: Object.keys(ITEMS) };

@@ -11,7 +11,7 @@ const LEAF = skinByte(SKIN.folha);
 const bump = (x, y, z) => Math.sin(x * 3.1 + 1.7) * Math.sin(y * 2.9 + 0.4) * Math.sin(z * 3.3 + 2.1) * 0.6 + Math.sin(x * 7.3 + z * 2) * Math.sin(y * 6.7 + x) * Math.sin(z * 7.9 + y * 2) * 0.4;
 
 /** Junta geometrias (posição, normal, cor, índice) em uma só. */
-function merge(parts) {
+export function merge(parts) {
   let nv = 0, ni = 0;
   for (const p of parts) { nv += p.pos.length / 3; ni += p.idx ? p.idx.length : p.pos.length / 3; }
   const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), col = new Uint8Array(nv * 4), idx = new Uint16Array(ni);
@@ -51,7 +51,7 @@ function merge(parts) {
 }
 /** A face está mesmo deitada? Na folhagem, a normal é inventada para a luz. */
 const flat = (a, b, c) => Math.abs(a[1] - b[1]) < 1e-4 && Math.abs(b[1] - c[1]) < 1e-4;
-const solid = draw => { const g = draw(new Bag()).geometry(), a = g.attributes; return { pos: a.position.array, nor: a.normal.array, col: a.color.array, idx: g.index.array }; };
+export const solid = draw => { const g = draw(new Bag()).geometry(), a = g.attributes; return { pos: a.position.array, nor: a.normal.array, col: a.color.array, idx: g.index.array }; };
 
 let coarse = 0; // simplificação em uso enquanto um modelo é montado: 0, 1 (nível 2) ou 2 (nível 3)
 /** Tufo de folhagem: esfera irregular, mais escura embaixo e nas reentrâncias, como espuma de maquete. */
@@ -147,7 +147,7 @@ export const createForest = (trees, r, options) => createForests([[trees, r]], o
 
 /** Vários bosques desenhados juntos: beds = [[trees, r], ...].
  * area = { x, z, w, d, cuts }: corta tudo em cuts x cuts partes, e as que estão fora da tela não são processadas. */
-export function createForests(beds, { level = 0, min = 0.75, max = 1.35, area = null } = {}) {
+export function createForests(beds, { level = 0, min = 0.75, max = 1.35, area = null, kit = { SPECIES, modelOf, material: foliage } } = {}) {
   const parts = new Map(), list = [];
   const side = (v, from, size) => Math.max(0, Math.min(area.cuts - 1, Math.floor((v - from) / size * area.cuts)));
   for (const [trees, r] of beds) {
@@ -163,8 +163,8 @@ export function createForests(beds, { level = 0, min = 0.75, max = 1.35, area = 
   }
   const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), k = new T.Vector3(), c = new T.Color();
   for (const { species, spot: [x, y, z], r, part } of list) {
-    const object = part.object ??= new T.InstancedMesh(modelOf(part.name, level), foliage, part.many), i = part.next++;
-    const { tint, scale = 1 } = SPECIES[species], s = (min + r() * (max - min)) * scale;
+    const object = part.object ??= new T.InstancedMesh(kit.modelOf(part.name, level), kit.material, part.many), i = part.next++;
+    const { tint, scale = 1 } = kit.SPECIES[species], s = (min + r() * (max - min)) * scale;
     q.setFromEuler(e.set((r() - 0.5) * 0.12, r() * 6.28, (r() - 0.5) * 0.12));
     object.setMatrixAt(i, m.compose(p.set(x, y - 0.1, z), q, k.set(s, s * (0.88 + r() * 0.34), s)));
     object.setColorAt(i, tint(c, r));

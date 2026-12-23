@@ -4,6 +4,7 @@ import * as T from '../../vendor/three.min.js';
 import { SKIN, skinned, skinByte } from './skins.js';
 import { enameled } from './enamel.js';
 import { compact, seenFirst } from './unseen.js';
+import { bevelBox, bevelCyl, capsule, egg, lathe } from './forms.js';
 
 export function rng(seed) {
   let s = seed;
@@ -16,11 +17,17 @@ const MAKE = {
   c: (rt, rb, h, seg) => new T.CylinderGeometry(rt, rb, h, seg),
   s: (r, detail) => new T.SphereGeometry(r, 6 + detail * 3, 4 + detail * 2),
   t: (r, tube, arc, seg, sides = 6) => new T.TorusGeometry(r, tube, sides, seg, arc),
+  e: bevelBox, d: bevelCyl, p: capsule, o: egg, l: lathe,
   r: (w, h, d) => new T.ExtrudeGeometry(new T.Shape([new T.Vector2(-w / 2, 0), new T.Vector2(w / 2, 0), new T.Vector2(0, h)]), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2),
 };
 const LOW = { c: a => [a[0], a[1], a[2], Math.max(4, Math.min(a[3], Math.max(a[0], a[1]) > 1 ? 18 : 6))], s: a => [a[0], 0], t: a => [a[0], a[1], a[2], Math.ceil(a[3] / 2), 3] };
+/** De longe o chanfro não se vê: a forma fina vira a básica, ou perde lados. */
+const PLAIN = {
+  e: a => ['b', a.slice(0, 3)], d: a => ['c', LOW.c(a)], p: a => ['p', [a[0], a[1], a[2], 5, 1]], o: a => ['o', [a[0], a[1], a[2], 6, 4]],
+  l: a => ['l', [Math.max(6, Math.ceil(a[0] / 2.5)), ...a.slice(1)]],
+};
 const shapes = new Map();
-function shape(kind, args) {
+export function shape(kind, args) {
   const key = kind + args;
   let g = shapes.get(key);
   if (!g) { shapes.set(key, g = MAKE[kind](...args)); g.userData.d = { kind, args }; }
@@ -42,8 +49,8 @@ function lean(g) {
 }
 function resolve(d, low) {
   if (d.pos) return d;
-  const args = low && LOW[d.kind] ? LOW[d.kind](d.args) : d.args;
-  return { ...lean(shape(d.kind, args)), kind: d.kind, args };
+  const [kind, args] = low && PLAIN[d.kind] ? PLAIN[d.kind](d.args) : [d.kind, low && LOW[d.kind] ? LOW[d.kind](d.args) : d.args];
+  return { ...lean(shape(kind, args)), kind, args };
 }
 
 const v = new T.Vector3(), local = new T.Matrix4(), full = new T.Matrix4(), q = new T.Quaternion(), eu = new T.Euler(), one = new T.Vector3(1, 1, 1);
@@ -278,7 +285,10 @@ function burier({ geoms, ops }, parts, keep) {
   };
   const cells = (b, fn) => { for (let u = Math.floor((b.x - b.r) / CELL); u <= Math.floor((b.x + b.r) / CELL); u++) for (let w = Math.floor((b.z - b.r) / CELL); w <= Math.floor((b.z + b.r) / CELL); w++) fn(u * 65536 + w); };
   for (const i of keep) {
-    const { kind, args } = parts[ops[i]], b = ball(i);
+    let { kind, args } = parts[ops[i]];
+    const b = ball(i);
+    if (kind === 'e') { const k = args[3]; kind = 'b'; args = [args[0] - k * 2, args[1] - k * 2, args[2] - k * 2]; } // o chanfro não esconde o que está no canto
+    else if (kind === 'd') { const k = args[4]; kind = 'c'; args = [args[0] - k, args[1] - k, args[2] - k * 2, args[3]]; }
     if ((kind !== 'b' && kind !== 'c') || b.r < 0.25) continue; // peça miúda não esconde ninguém
     const s = { i, b, kind, args, s2: ops[i + 2] ** 2 + ops[i + 3] ** 2 + ops[i + 4] ** 2, chord: kind === 'c' ? Math.cos(Math.PI / args[3]) : 0, stamp: -1 };
     solids.push(s);

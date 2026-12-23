@@ -7,38 +7,55 @@ button { font: inherit; color: inherit; background: #fffaf0; border: 1px solid v
 button:hover { background: #fff; border-color: #a8946a; }
 button[aria-pressed=true] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
 :focus-visible { outline: 3px solid #e0a526; outline-offset: 1px; }
-#painel { position: fixed; left: 16px; bottom: 16px; width: 410px; max-width: calc(100vw - 32px); padding: 12px 14px; background: var(--papel); border-radius: 12px; box-shadow: 0 6px 22px #0006; }
-#trens, #cargas, .linha { display: flex; gap: 6px; align-items: center; }
-#trens { flex-wrap: wrap; }
-#trens button { flex: 1; display: flex; gap: 8px; align-items: center; font-weight: 600; }
-#trens i { font: 700 13px/24px Georgia, serif; width: 24px; height: 24px; border-radius: 50%; color: #fff; text-align: center; text-shadow: 0 1px 2px #0009; }
-#estado { margin: 9px 2px; min-height: 1.4em; }
-.linha { margin-top: 9px; gap: 10px; }
-.linha label { min-width: 0; display: flex; gap: 8px; align-items: center; flex: 1; }
-#vel { flex: 1; min-width: 0; accent-color: var(--verm); }
-#auto { accent-color: var(--verm); }
-#cargas { flex-wrap: wrap; }
-#cargas { gap: 4px; }
-#cargas button { padding: 4px 7px; font-size: 14px; }
-#partir { width: 78px; background: var(--verm); border-color: var(--verm); color: #fff; font-weight: 600; }
-#partir.on { background: #2f6b46; border-color: #2f6b46; }
-#camera { position: fixed; right: 16px; bottom: 16px; display: flex; gap: 6px; }
-#camera select { font: inherit; padding: 0 10px; border: 0; border-radius: 8px; box-shadow: 0 3px 10px #0004; }
-#camera button { box-shadow: 0 3px 10px #0004; }
-#ajuda { position: fixed; right: 16px; top: 12px; margin: 0; padding: 8px 12px; background: #33291fcc; color: var(--papel); border-radius: 8px; font-size: 14px; }
-#aviso { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 8px; background: var(--tinta); color: var(--papel); opacity: 0; transition: opacity .2s; pointer-events: none; }
+#aviso { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 8px; background: var(--tinta); color: var(--papel); opacity: 0; transition: opacity .2s; pointer-events: none; }
 #aviso.on { opacity: 1; }
 #carregando { position: fixed; inset: 0; display: grid; place-items: center; background: #4a3527; color: var(--papel); font: 24px Georgia, serif; transition: opacity .5s; pointer-events: none; }
 .pronto #carregando { opacity: 0; }
-@media (max-width: 760px) { #ajuda { display: none; } #camera { bottom: auto; top: 16px; } }
-
-/* Vista de dentro da cabine: fica só o que serve para conduzir */
-#cabine { flex: none; font-weight: 600; }
-#dica { margin: 0; font-size: 13px; }
-body:not(.cabine) :is(#lado, #dica) { display: none; }
-.cabine #painel { left: auto; right: 16px; }
-#lado { white-space: nowrap; }
-.cabine :is(#camera, #ajuda, #estado, #carga, #desvios, #seguir) { display: none; }
+/* Controles: uma aba só, com seções que abrem e fecham. O valor atual fica no título, mesmo com a seção fechada. */
+#controles { position: fixed; left: 16px; top: 16px; width: 340px; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; background: var(--papel); border-radius: 12px; box-shadow: 0 6px 22px #0006; overflow: hidden; }
+#aba { display: flex; justify-content: space-between; align-items: center; flex: none; border: 0; border-radius: 0; padding: 11px 14px; background: var(--tinta); color: var(--papel); font-weight: 600; text-align: left; }
+#aba:hover { background: #44372a; }
+#aba::after, summary::after { content: ''; flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); }
+#aba[aria-expanded=true]::after, details[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+#controles :focus-visible { outline-offset: -3px; }
+#controles.fechada { width: auto; }
+#controles.fechada #aba { gap: 14px; }
+#controles.fechada #secoes { display: none; }
+#secoes { overflow-y: auto; overscroll-behavior: contain; }
+details + details { border-top: 1px solid var(--linha); }
+summary { display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; font-weight: 600; list-style: none; user-select: none; }
+summary::-webkit-details-marker { display: none; }
+summary:hover { background: #fffaf0; }
+summary > :is(span, output, b) { margin-left: auto; min-width: 0; font-weight: 400; color: #6b5b45; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+summary:not(:has(span, output, b))::after { margin-left: auto; }
+.corpo { display: grid; gap: 10px; padding: 2px 14px 14px; }
+.corpo p { margin: 0; }
+#trens, #cargas, .linha { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#trens button { flex: 1 0 30%; display: flex; gap: 6px; align-items: center; padding: 6px 7px; font-size: 14px; font-weight: 600; }
+#trens i { flex: none; font: 700 13px/24px Georgia, serif; width: 24px; height: 24px; border-radius: 50%; color: #fff; text-align: center; text-shadow: 0 1px 2px #0009; }
+#estado { min-height: 1.4em; }
+#cargas { gap: 4px; }
+#cargas button { padding: 4px 7px; font-size: 14px; }
+#carga[hidden] { display: none; }
+#desvios { flex-wrap: nowrap; }
+.ajuste { display: grid; grid-template-columns: 78px 1fr; gap: 10px; align-items: center; }
+.ajuste input, .ajuste select { min-width: 0; width: 100%; font: inherit; }
+.ajuste select { padding: 6px 8px; border: 1px solid var(--linha); border-radius: 7px; background: #fffaf0; color: inherit; }
+#controles input { accent-color: var(--verm); }
+#partir { width: 78px; background: var(--verm); border-color: var(--verm); color: #fff; font-weight: 600; }
+#partir.on { background: #2f6b46; border-color: #2f6b46; }
+#mais, #menos { width: 42px; }
+#medida { font-size: 14px; font-variant-numeric: tabular-nums; }
+#passar, #lado { justify-self: start; }
+:is(#passar, #limite, #destravar)[aria-pressed=true] { background: #e0a526; border-color: #e0a526; color: var(--tinta); }
+#hora { appearance: none; width: 100%; height: 14px; margin: 6px 0 4px; border-radius: 7px; cursor: pointer; border: 1px solid #0003; background: linear-gradient(90deg, #1c2748 0 19%, #d98a6a 26%, #a9d3e6 34% 62%, #f0a552 71%, #a5587a 75%, #1c2748 82%); }
+#hora::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #ffe9a8; border: 3px solid var(--tinta); }
+#hora::-moz-range-thumb { width: 17px; height: 17px; border-radius: 50%; background: #ffe9a8; border: 3px solid var(--tinta); }
+#dentro { display: grid; gap: 8px; }
+#dica { font-size: 14px; }
+/* Na cabine fica só o que serve para conduzir. */
+body:not(.cabine) #dentro { display: none; }
+.cabine :is(#s-agua, #s-mapa, #s-ajuda, #carga, #desvios, #seguir) { display: none; }
 
 /* Oficina */
 #itens { position: fixed; left: 16px; top: 16px; max-height: calc(100vh - 32px); overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 10px; background: var(--papel); border-radius: 12px; }
@@ -51,22 +68,5 @@ body:not(.cabine) :is(#lado, #dica) { display: none; }
 #ajustes input { min-width: 0; accent-color: var(--verm); }
 #ajustes output { text-align: right; font-variant-numeric: tabular-nums; }
 
-/* Contador de quadros */
-#fps { position: fixed; left: 16px; top: 12px; display: flex; gap: 10px; align-items: center; padding: 6px 8px 6px 12px; background: #33291fcc; color: var(--papel); border-radius: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
-#fps b { font-size: 17px; min-width: 72px; }
-#fps span { min-width: 210px; }
-#fps button { color: var(--tinta); padding: 4px 9px; }
-#fps button[aria-pressed=true] { background: #e0a526; border-color: #e0a526; color: var(--tinta); }
-
-/* Hora do dia: a barra mostra a cor do céu de cada período */
-#tempo { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; padding: 8px 14px 8px 8px; background: var(--papel); border-radius: 12px; box-shadow: 0 3px 14px #0005; }
-#tempo output { font: 700 17px Georgia, serif; min-width: 50px; text-align: right; font-variant-numeric: tabular-nums; }
-#passar[aria-pressed=true] { background: #e0a526; border-color: #e0a526; color: var(--tinta); }
-#hora { appearance: none; width: 270px; height: 14px; margin: 0; border-radius: 7px; cursor: pointer; border: 1px solid #0003; background: linear-gradient(90deg, #1c2748 0 19%, #d98a6a 26%, #a9d3e6 34% 62%, #f0a552 71%, #a5587a 75%, #1c2748 82%); }
-#hora::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #ffe9a8; border: 3px solid var(--tinta); }
-#hora::-moz-range-thumb { width: 17px; height: 17px; border-radius: 50%; background: #ffe9a8; border: 3px solid var(--tinta); }
-@media (max-width: 1400px) { #tempo { top: 62px; } #aviso { top: 122px; } }
-@media (max-width: 760px) { #tempo { left: 16px; right: 16px; transform: none; } #hora { flex: 1; width: 0; } }
-
 /* Cada painel é isolado: mudar um texto não recalcula o resto da página. */
-#painel, #fps, #tempo, #aviso, #camera, #ajuda, #itens, #bancada { contain: layout style; }
+#controles, #aviso, #itens, #bancada { contain: layout style; }

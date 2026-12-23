@@ -8,15 +8,16 @@ import { createStage } from './engine/stage.js';
 import { createUI, createTime, write } from './ui.js';
 import { setHour } from './engine/daylight.js';
 import { VIEW } from './core/map.js';
+import { art } from './art/catalog.js';
 
 const canvas = document.querySelector('canvas');
 const stage = createStage(canvas, undefined, Math.max(190, VIEW.size * 0.95));
 
-const sim = createSim();
+const sim = createSim(art.stock);
 // ?ilhas=4 repete a ilha 4 x 4, para testar mapas grandes.
 const world = await createWorld(stage, sim, { repeat: Number(new URLSearchParams(location.search).get('ilhas')) || 1 }), { rails } = world;
 const view = createCamera(canvas, VIEW);
-const ride = createRide(stage, sim, world, canvas, view), ui = createUI(sim, view, ride);
+const ride = createRide(stage, sim, world, canvas, view), ui = createUI(sim, view, ride, world.water.params);
 // ?hora=20 abre parado nesse horário.
 const asked = parseFloat(new URLSearchParams(location.search).get('hora')), day = createTime(asked >= 0 && asked < 24 ? asked : 9.5, !(asked >= 0));
 
@@ -71,10 +72,10 @@ const loop = createLoop(stage.renderer.getContext(), (raw, unlocked) => {
   stage.render(eye, raw, !unlocked && performance.now() > settled);
 });
 
-const fps = document.querySelector('#fps b'), detail = document.querySelector('#fps span'), unlock = document.querySelector('#destravar');
+const fps = document.querySelector('#fps'), detail = document.querySelector('#medida'), unlock = document.querySelector('#destravar');
 function showFps() {
   write(fps, `${Math.round(loop.fps)} FPS`);
-  write(detail, `${(1000 / (loop.fps || 1)).toFixed(1)} ms, pior ${loop.worst.toFixed(0)} ms, ${stage.width}×${stage.height}`);
+  write(detail, `${(1000 / (loop.fps || 1)).toFixed(1)} ms por quadro, pior ${loop.worst.toFixed(0)} ms. Imagem de ${stage.width}×${stage.height}`);
 }
 let relock = 0;
 function setUnlocked(on) {

@@ -6,6 +6,28 @@ const $ = s => document.querySelector(s);
 const press = (el, on) => { const v = String(on); if (el.getAttribute('aria-pressed') !== v) el.setAttribute('aria-pressed', v); };
 export const write = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
+/** A aba e as seções lembram se estavam abertas. No celular a aba começa fechada, para o mapa aparecer. */
+function createPanel() {
+  const box = $('#controles'), tab = $('#aba'), sections = [...box.querySelectorAll('details')];
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem('controles')); } catch {} // armazenamento bloqueado ou valor estranho
+  const show = on => { tab.setAttribute('aria-expanded', on); box.classList.toggle('fechada', !on); };
+  const save = () => { try { localStorage.setItem('controles', JSON.stringify({ aba: tab.getAttribute('aria-expanded') === 'true', abertas: sections.filter(d => d.open).map(d => d.id) })); } catch {} };
+  show(saved?.aba ?? innerWidth > 760);
+  if (Array.isArray(saved?.abertas)) for (const d of sections) d.open = saved.abertas.includes(d.id);
+  tab.onclick = () => { show(tab.getAttribute('aria-expanded') !== 'true'); save(); };
+  for (const d of sections) d.addEventListener('toggle', save);
+}
+/** Ondas e velocidade da água; o meio de cada barra é o normal do estilo. */
+function createSea(params) {
+  const waves = $('#ondas'), pace = $('#passo'), calm = { ondas: params.ondas, espuma: params.espuma };
+  const apply = () => {
+    const k = waves.value / 50; params.ondas = calm.ondas * k; params.espuma = calm.espuma * (0.4 + 0.6 * k); params.passo = pace.value / 100;
+    write($('#mar'), +pace.value === 0 ? 'parada' : k < 0.5 ? 'calma' : k > 1.4 ? 'agitada' : 'normal');
+  };
+  waves.value = 50; pace.value = 100; waves.oninput = pace.oninput = apply; apply();
+}
+
 /** Barra de horário. hour começa em start; o dia inteiro passa em DAY segundos, se nada estiver segurando a barra. */
 const DAY = 360;
 export function createTime(start, playing = true) {
@@ -30,7 +52,8 @@ export function createTime(start, playing = true) {
   return time;
 }
 
-export function createUI(sim, view, ride) {
+export function createUI(sim, view, ride, water) {
+  createPanel(); createSea(water);
   let sel = 0, lastStatus = '';
   const tabs = $('#trens'), cargo = $('#cargas'), go = $('#partir'), speed = $('#vel'), follow = $('#seguir'), auto = $('#auto'), status = $('#estado'), cabin = $('#cabine');
 
@@ -50,6 +73,8 @@ export function createUI(sim, view, ride) {
   function refresh() {
     const t = sim.trains[sel];
     [...tabs.children].forEach((b, i) => press(b, i === sel));
+    write($('#qual'), t.spec.name);
+    $('#carga').hidden = !t.spec.wagons; // trem de passageiros não leva carga
     [...cargo.children].forEach((b, i) => press(b, i === t.wanted));
     write(go, t.go ? 'Parar' : 'Partir');
     go.classList.toggle('on', !t.go);
@@ -78,15 +103,18 @@ export function createUI(sim, view, ride) {
   auto.onchange = () => { sim.auto = auto.checked; };
   $('#ilha').onclick = () => { view.follow = -1; view.x = VIEW.x; view.y = 2; view.z = VIEW.z; view.tSize = VIEW.size; refresh(); };
   for (const [id, m] of Object.entries(MAPS)) $('#mapa').add(new Option(m.NAME, id, false, id === MAP_ID));
-  $('#mapa').onchange = e => { location.search = '?mapa=' + e.target.value; };
+  // Trocar um não desfaz o outro.
+  const reopen = (key, value) => { const q = new URLSearchParams(location.search); q.set(key, value); location.search = q; };
+  $('#mapa').onchange = e => reopen('mapa', e.target.value);
   document.title = NAME;
+  write($('#onde'), NAME);
   $('#mais').onclick = () => view.zoom(0.7);
   $('#menos').onclick = () => view.zoom(1.4);
   addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey) return;
     const n = Number(e.key);
     if (n >= 1 && n <= sim.trains.length) { select(n - 1); setFollow(true); }
-    else if (e.code === 'Space' && !e.target.closest('button,input')) { e.preventDefault(); toggleGo(); }
+    else if (e.code === 'Space' && !e.target.closest('button,input,select,summary')) { e.preventDefault(); toggleGo(); }
     else if (e.code === 'KeyC') setCabin(!ride.on);
     else if (e.code === 'Escape' && ride.on) setCabin(false);
     else if (e.code === 'KeyF' && !ride.on) setFollow(view.follow < 0);

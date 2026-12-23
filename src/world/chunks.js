@@ -4,10 +4,10 @@
 //   - a montagem acontece em outros núcleos, do mais perto para o mais longe;
 //   - acima do limite de memória, os blocos sem uso há mais tempo são descartados.
 import * as T from '../../vendor/three.min.js';
-import { matte, steel, rng } from '../engine/geo.js';
+import { rng } from '../engine/geo.js';
+import { art } from '../art/catalog.js';
 import { setFade, setProgress } from '../engine/fade.js';
 import { drawSeen } from '../engine/unseen.js';
-import { createForests, prepareModel, MODELS } from '../components/trees.js';
 import { W, H } from './terrain.js';
 import { SIZE } from '../core/map.js';
 
@@ -29,10 +29,11 @@ export const LEVELS = [
 const BASE = LEVELS.length - 1, FADE = 0.25; // segundos de troca
 /** Só junta se o mapa e a grade do chão dividem certo; senão, o relevo mudaria. */
 for (const L of LEVELS) if (!L.span || COLS % L.span || ROWS % L.span || CW % L.step || CD % L.step) L.span = 1;
-const MATERIAL = { matte, steel };
+art.levels.forEach(({ trees, ...detail }, i) => { LEVELS[i].trees = trees ?? LEVELS[i].trees; Object.assign(LEVELS[i].detail, detail); });
+const { createForests, prepareModel, MODELS, matte, steel } = art, MATERIAL = { matte, steel };
 
 /** repeat > 1 repete a ilha lado a lado; serve só para testar mapas grandes. */
-export function createChunks({ bags, trees, ground, pool, world, repeat = 1, budget = 64e6, onChange }) {
+export function createChunks({ bags, trees, ground, pool, world, repeat = 1, budget = art.memory, onChange }) {
   const keyOf = (x, z) => Math.floor((x + W / 2) / CW) + ',' + Math.floor((z + H / 2) / CD);
   const source = new Map();
   const cell = key => { let s = source.get(key); if (!s) source.set(key, s = { layers: {}, trees: {} }); return s; };

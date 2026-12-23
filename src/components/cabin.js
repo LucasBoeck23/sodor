@@ -2,12 +2,14 @@
 // Só o que existia na época: manômetros, visores de nível, regulador, alavanca de reversão, freio de mão, lampião a óleo.
 // Nada de velocímetro, luz elétrica ou botões. Só é montado quando alguém entra.
 import * as T from '../../vendor/three.min.js';
-import { Bag, enamel, rng } from '../engine/geo.js';
-import { FINISH, sheltered } from '../engine/enamel.js';
+import { rng } from '../engine/geo.js';
+import { FINISH } from '../engine/enamel.js';
+import { art } from '../art/catalog.js';
 import { lightUniforms } from '../engine/daylight.js';
 import { BLACK, STEEL, BRASS, P2 } from './train-parts.js';
 import { face, frame, trace, number, rivets, turned } from './ornaments.js';
-import { locoBody } from './locomotive.js';
+
+const { Bag, enamel, sheltered, locoBody } = art;
 
 const { tinta: PAINT, metal: METAL, fosco: MATTE, madeira: WOOD } = FINISH;
 const COPPER = 0xb87333, IRON = 0x3a3a40, OAK = 0x8a5f3a, WALNUT = 0x5f3c25, CREAM = 0xe9dcbc, LEATHER = 0x5a2f22, RED = 0xa82a22, FLOOR = 1.21, FRONT = -1.2, BACK = -1.38; // BACK: face da caldeira
@@ -230,7 +232,9 @@ export function createCabin(spec, [loco, next]) {
     parent.add(m); movers.push(m);
     return m;
   };
-  put(locoBody(spec, true), outer, [0, 0, 0]);
+  const { width, tender } = art.cabin;
+  put(locoBody(spec, true), outer, [0, 0, 0]).scale.x = 1 / width; // o casco já está na medida certa
+  root.scale.x = width;
   put(interior(spec), inner, [0, 0, 0]);
   const lever = put(regulator(), inner, [0, 2.3, BACK - 0.075]), bar = put(reverser(), inner, [-0.7, 1.28, -1.62]), tap = put(brake(), inner, [-0.6, 2.43, FRONT - 0.13]), pull = put(cord(), inner, [-0.42, 3.17, -1.75]);
   const lamp = put(lantern(), inner, [0.74, 3.1, -2.5]);
@@ -239,7 +243,7 @@ export function createCabin(spec, [loco, next]) {
   const flame = put(new T.CircleGeometry(0.19, 28).rotateY(Math.PI).scale(1.12, 0.85, 1), flameMaterial(), [0, 1.63, BACK - 0.012], root, false);
   const wick = new T.MeshBasicMaterial();
   put(new T.SphereGeometry(0.03, 12, 8).scale(1, 1.6, 1), wick, [0, -0.18, 0], lamp, false); put(new T.SphereGeometry(0.022, 10, 6), wick, [0, 3.12, FRONT - 0.17], root, false);
-  const front = spec.tender && next ? put(tenderFront(spec), inner, [0, 0, 0], next.object) : null;
+  const front = spec.tender && next ? put(tenderFront(spec), inner, [0, 0, tender], next.object) : null;
   loco.object.add(root);
 
   let open = 0, slow = 0, bars = 9.4, last = 0, tilt = 0;

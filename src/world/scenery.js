@@ -1,20 +1,17 @@
 // Composição do mundo: decide ONDE cada coisa fica. COMO cada coisa é mora em components/.
 import * as T from '../../vendor/three.min.js';
-import { Bag, matte, rng } from '../engine/geo.js';
-import { house, church, station, freightYard, waterTower, lighthouse, windmill, sign, castle, roundhouse, barn } from '../components/buildings.js';
-import { person, sheep } from '../components/figures.js';
+import { rng } from '../engine/geo.js';
+import { art } from '../art/catalog.js';
 import { part } from '../components/train-parts.js';
 import { SKIN } from '../engine/skins.js';
-import { rock, reeds, lilies, crop, haystack, well, lamp, cart } from '../components/props.js';
 import { createBeacon } from '../components/lights.js';
-import { createBoat } from '../components/boat.js';
-import { crate, barrel, lattice, hook } from '../components/furniture.js';
 import { STATIONS, BOARD, SIZE, PLACES } from '../core/map.js';
 import { frameAt, sampleEdge } from '../core/track.js';
 import { sampleTrain } from '../core/sim.js';
 import { ease } from './rails.js';
 import { riverDist, riverRocks, roads, noise } from './terrain.js';
 
+const { Bag, matte, house, church, station, freightYard, waterTower, lighthouse, windmill, sign, castle, roundhouse, barn, person, sheep, rock, reeds, lilies, crop, haystack, well, lamp, cart, createBoat, crate, barrel, lattice, hook, site } = art;
 const P2 = Math.PI / 2;
 
 export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
@@ -86,9 +83,9 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
     if (!ok) continue;
     for (let i = 0; i * 0.8 < w; i++) for (let k = 0; k < d; k += 1) {
       const px = x - w / 2 + i * 0.8, pz = z - d / 2 + k;
-      if (terrain.roadDist(px, pz) > 2.2) { bag.at(px, Y(px, pz), pz).skin(SKIN.rocha).box(0.5, 0.16, 1.02, 0x8a6a45, 0, 0.02, 0).skin(); for (const o of [-0.25, 0.25]) crop(bag.at(px, Y(px, pz) + 0.08, pz + o), r, kind); }
+      if (terrain.roadDist(px, pz) > 2.2) { site.soil ? site.soil(bag.at(px, Y(px, pz), pz)) : bag.at(px, Y(px, pz), pz).skin(SKIN.rocha).box(0.5, 0.16, 1.02, 0x8a6a45, 0, 0.02, 0).skin(); for (const o of [-0.25, 0.25]) crop(bag.at(px, Y(px, pz) + 0.08, pz + o), r, kind); }
     }
-    for (let i = 0; i <= w; i += 2) for (const s of [-1, 1]) { const px = x - w / 2 + i, pz = z + s * (d / 2 + 0.8); if (terrain.roadDist(px, pz) > 2) bag.at(px, Y(px, pz), pz).box(0.14, 1, 0.14, 0x7a5a3e, 0, 0.4, 0).box(2, 0.09, 0.06, 0x8d6b4a, 0, 0.65, 0); }
+    for (let i = 0; i <= w; i += 2) for (const s of [-1, 1]) { const px = x - w / 2 + i, pz = z + s * (d / 2 + 0.8); if (terrain.roadDist(px, pz) > 2) site.fence ? site.fence(bag.at(px, Y(px, pz), pz), i < w, Y(px + 2, pz) - Y(px, pz)) : bag.at(px, Y(px, pz), pz).box(0.14, 1, 0.14, 0x7a5a3e, 0, 0.4, 0).box(2, 0.09, 0.06, 0x8d6b4a, 0, 0.65, 0); }
     terrain.clearGrass(x, z, w + 1.5, d + 1.5);
     for (const [draw, rad, many] of [[barn, 4.4, 1], [haystack, 1.1, 4]]) for (let i = 0, k = 0; i < 60 && k < many; i++) {
       const a = r() * 6.283, o = Math.max(w, d) / 2 + 2 + rad + r() * 5, bx = x + Math.cos(a) * o, bz = z + Math.sin(a) * o;
@@ -112,14 +109,17 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
   };
   for (const b of PLACES.boats) boat(...b);
   for (const [x0, z0] of PLACES.harbours) { // x0 = centro do cais, que fica voltado para o sul
+    if (site.quay) site.quay(bag.at(x0, 0, z0)); else {
     bag.at(x0, 0, z0).skin(SKIN.pedra).box(52, 3.4, 5, 0xaca08b, 0, 0.1, 0).skin().box(52.3, 0.25, 5.3, 0xc9bda6, 0, 1.85, 0);
     for (let x = -25; x <= 25; x += 5) bag.cyl(0.17, 0.24, 0.45, 12, 0x2b2b2e, x, 2.15, 2.1).cyl(0.26, 0.2, 0.16, 12, 0x2b2b2e, x, 2.44, 2.1).cyl(0.23, 0.23, 0.07, 12, 0xd9c08a, x, 2.15, 2.1);
+    }
     for (const px of [x0 - 18, x0 + 18]) {
       claim(px - 2, z0 + 5, 4.5);
       terrain.clearGrass(px - 2, z0 + 9, 4, 16);
-      for (let k = 0; k < 9; k++) bag.at(px, 0, z0 + 3 + k * 1.6).box(3.2, 0.16, 1.5, k % 2 ? 0x8d6b4a : 0x7d5d40, 0, 2.0, 0).cyl(0.16, 0.16, 5, 6, 0x5b4634, -1.5, 0.1, 0).cyl(0.16, 0.16, 5, 6, 0x5b4634, 1.5, 0.1, 0);
+      if (site.jetty) site.jetty(bag.at(px, 0, z0 + 3)); else for (let k = 0; k < 9; k++) bag.at(px, 0, z0 + 3 + k * 1.6).box(3.2, 0.16, 1.5, k % 2 ? 0x8d6b4a : 0x7d5d40, 0, 2.0, 0).cyl(0.16, 0.16, 5, 6, 0x5b4634, -1.5, 0.1, 0).cyl(0.16, 0.16, 5, 6, 0x5b4634, 1.5, 0.1, 0);
     }
     for (const x of [x0 - 8, x0 + 8]) { // guindastes
+      if (site.crane) { site.crane(bag.at(x, 1.9, z0 + 0.5, 0.2)); continue; }
       bag.at(x, 1.9, z0 + 0.5, 0.2).box(2.3, 0.3, 2.3, 0x8f8877, 0, 0.15, 0).cyl(0.62, 0.8, 0.5, 16, 0x3b3f45, 0, 0.5, 0).cyl(0.42, 0.5, 1.6, 14, 0x3b3f45, 0, 1.4, 0).cyl(0.85, 0.85, 0.16, 18, 0x26262b, 0, 2.2, 0);
       bag.box(1.8, 1.7, 2.2, 0xc2473a, 0, 3.12, -0.3).box(1.86, 0.1, 2.26, 0xf4ead0, 0, 2.6, -0.3).box(2.1, 0.12, 2.5, 0x55606b, 0, 4.02, -0.3).box(1.5, 0.9, 0.7, 0x4a4b50, 0, 2.9, -1.6);
       bag.box(1.3, 0.7, 0.05, 0xf4ead0, 0, 3.4, 0.81).skin(SKIN.vitrine).box(1.16, 0.58, 0.08, 0x4f6f7d, 0, 3.4, 0.81).skin().box(0.06, 0.6, 0.1, 0xf4ead0, 0, 3.4, 0.81);
@@ -139,6 +139,8 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
     // Galpões
     for (const [x, c] of [[x0 - 24, 0xa8604a], [x0 + 18, 0x8f9a8a]]) {
       const z = z0 - 4.5, y = Y(x, z);
+      claim(x, z, 5.5);
+      if (site.warehouse) { site.warehouse(bag.at(x, y - 0.2, z), c); continue; }
       bag.at(x, y - 0.2, z).skin(SKIN.tijolo).box(9, 3.6, 4.6, c, 0, 1.8, 0).skin().roof(5.6, 1.6, 9.8, 0x55606b, 0, 3.6, 0, P2);
       for (const q of [-2.2, 2.2]) { // portões de correr, com travessas
         bag.box(2.5, 2.7, 0.08, 0xf4ead0, q, 1.4, 2.31).skin(SKIN.tabua).box(2.2, 2.4, 0.14, 0x3d6b62, q, 1.3, 2.33).skin();
@@ -146,7 +148,6 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
         bag.box(2.9, 0.08, 0.2, 0x3a3a3e, q, 2.72, 2.36).box(1.0, 0.6, 0.1, 0xf4ead0, q, 3.15, 2.3).skin(SKIN.vitrine).box(0.86, 0.46, 0.14, 0x4f6f7d, q, 3.15, 2.3).skin();
       }
       bag.box(9.9, 0.1, 0.16, 0xf4ead0, 0, 3.62, 2.72).box(0.12, 0.6, 0.12, 0x26302e, 0, 2.9, 2.45).cyl(0.1, 0.26, 0.2, 12, 0x26302e, 0, 3.05, 2.75).skin(SKIN.lampada).ball(0.1, 0xffe7a0, 0, 2.93, 2.75, 1).skin();
-      claim(x, z, 5.5);
     }
   }
 
@@ -163,14 +164,16 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
   // ---------- Mina
   for (const [x, z] of PLACES.mines) {
     const y = Y(x, z);
+    if (site.mine) site.mine(bag.at(x, y - 0.2, z, 0.2)); else {
     bag.at(x, y - 0.2, z, 0.2).skin(SKIN.tabua).box(5, 3, 6, 0x8d6b4a, 0, 1.5, 0).skin().roof(6, 1.8, 6.8, 0x55606b, 0, 3, 0);
     for (const s of [-1, 1]) for (const q of [-1, 1]) bag.box(0.24, 9.2, 0.24, 0x4a3a2c, s * 0.95, 4.6, 5.4 + q * 0.95, q * 0.07, 0, -s * 0.07 * -1);
     for (const h of [2.5, 5, 7.5]) bag.box(2, 0.16, 0.16, 0x4a3a2c, 0, h, 4.4).box(2, 0.16, 0.16, 0x4a3a2c, 0, h, 6.4).box(0.16, 0.16, 2, 0x4a3a2c, -1, h, 5.4).box(0.16, 0.16, 2, 0x4a3a2c, 1, h, 5.4);
+    }
     const wh = new Bag().cyl(1.2, 1.2, 0.16, 20, 0xc2473a, 0, 0, 0, 0, 0, P2).cyl(0.95, 0.95, 0.2, 20, 0x2b2b2e, 0, 0, 0, 0, 0, P2);
     for (let i = 0; i < 4; i++) wh.box(0.22, 2.2, 0.12, 0xc2473a, 0, 0, 0, Math.PI * i / 4);
-    const m = wh.mesh(matte); m.position.set(x + Math.sin(0.2) * 5.4, y + 9.2, z + Math.cos(0.2) * 5.4); m.rotation.order = 'YXZ'; m.rotation.y = 0.2; scene.add(m);
+    const m = (site.wheel ? site.wheel() : wh).mesh(matte); m.position.set(x + Math.sin(0.2) * 5.4, y + 9.2, z + Math.cos(0.2) * 5.4); m.rotation.order = 'YXZ'; m.rotation.y = 0.2; scene.add(m);
     movers.push(dt => { m.rotation.x += dt * 1.2; m.updateMatrixWorld(true); });
-    for (let i = 0; i < 60; i++) bag.at(x + 1 + (r() - 0.5) * 6, Y(x, z + 14) + r() * 0.9, z + 12 + (r() - 0.5) * 6).ball(0.4 + r() * 0.5, i % 3 ? 0x232328 : 0x303037, 0, 0, 0, 0);
+    for (let i = 0; i < 60; i++) bag.at(x + 1 + (r() - 0.5) * 6, Y(x, z + 14) + r() * 0.9, z + 12 + (r() - 0.5) * 6), site.coal ? site.coal(bag, 0.4 + r() * 0.5, i) : bag.ball(0.4 + r() * 0.5, i % 3 ? 0x232328 : 0x303037, 0, 0, 0, 0);
     claim(x, z, 6); claim(x, z + 12, 5);
   }
 
@@ -179,13 +182,14 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
     const [x, z] = p[i], [x1, z1] = p[i + 1], l = Math.hypot(x1 - x, z1 - z), mx = (x + x1) / 2, mz = (z + z1) / 2;
     if (riverDist(mx, mz) < 8) {
       const ry = Math.atan2(x1 - x, z1 - z);
+      if (site.roadBridge) { site.roadBridge(bag.at(mx, 1.9, mz, ry), l, i); continue; }
       bag.at(mx, 1.9, mz, ry).box(3.6, 0.3, l + 0.3, 0x8d6b4a, 0, 0, 0);
       for (const s of [-1.75, 1.75]) bag.box(0.12, 0.12, l + 0.2, 0xf4ead0, s, 0.85, 0).box(0.14, 0.9, 0.14, 0xf4ead0, s, 0.45, 0).cyl(0.2, 0.2, 3.4, 6, 0x5b4634, s * 0.8, -1.6, 0);
     }
   }
   const crossings = [], armGeo = new Bag();
   for (let i = 0; i < 8; i++) armGeo.box(0.12, 0.16, 0.5, i % 2 ? 0xf7f1e2 : 0xc2473a, 0, 0, 0.35 + i * 0.5);
-  const gate = armGeo.geometry();
+  const gate = (site.gate ? site.gate() : armGeo).geometry();
   // Uma passagem em cada via que a estrada cruza.
   const meet = [];
   for (const p of roads) for (const e of sim.edges) {
@@ -198,9 +202,9 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
   }
   for (const best of meet) {
     const f = frameAt(best.e, best.s), arms = [];
-    bag.at(f.x, f.y, f.z, f.ry).box(1.2, 0.1, 4, 0x8d6b4a, 0, 0.35, 0).box(1, 0.3, 4, 0x8d6b4a, 1.45, 0.2, 0).box(1, 0.3, 4, 0x8d6b4a, -1.45, 0.2, 0);
+    if (site.crossing) site.crossing(bag.at(f.x, f.y, f.z, f.ry)); else bag.at(f.x, f.y, f.z, f.ry).box(1.2, 0.1, 4, 0x8d6b4a, 0, 0.35, 0).box(1, 0.3, 4, 0x8d6b4a, 1.45, 0.2, 0).box(1, 0.3, 4, 0x8d6b4a, -1.45, 0.2, 0);
     for (const s of [-1, 1]) {
-      bag.cyl(0.13, 0.16, 1.4, 8, 0xf7f1e2, s * 2.7, 0.5, -s * 2.3).box(0.5, 0.5, 0.5, 0x3b3f45, s * 2.7, 0, -s * 2.3);
+      if (site.gatePost) site.gatePost(bag, s * 2.7, -s * 2.3); else bag.cyl(0.13, 0.16, 1.4, 8, 0xf7f1e2, s * 2.7, 0.5, -s * 2.3).box(0.5, 0.5, 0.5, 0x3b3f45, s * 2.7, 0, -s * 2.3);
       const m = add(gate, scene, matte, { receive: false });
       m.position.set(f.x + f.lx * s * 2.7 - f.dx * s * 2.3, f.y + 1.2, f.z + f.lz * s * 2.7 - f.dz * s * 2.3);
       m.rotation.set(0, f.ry + (s < 0 ? Math.PI : 0), 0, 'YXZ');
@@ -266,12 +270,14 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
     bag.at(x, y, z); rock(bag, r, 0.35 + r() * r() * 1.3);
   }
 
+  if (site.room) world.add(site.room()); else {
   const around = new Bag(); // o quarto é grande e simples: uma malha só
   room(around);
   const far = around.mesh(matte);
   far.renderOrder = 4; // por último: o mar e a ilha já taparam quase todo o assoalho
   far.name = 'quarto';
   world.add(far);
+  }
   busy.length = 0; // só servia para achar lugar vago
   return { trees, update(dt, t) { for (let i = 0; i < movers.length; i++) movers[i](dt, t); } };
 }

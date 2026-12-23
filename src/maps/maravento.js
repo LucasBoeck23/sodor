@@ -81,6 +81,10 @@ export const TRAINS = [
   { name: 'Canário', number: 3, color: 0xe0a526, trim: 0x7a2e1d, tender: false, wagons: 3, vmax: 11, start: 'pedreira', cargo: 3 },
   { name: 'Jabuticaba', number: 21, color: 0x5a3355, trim: 0xe8c9a0, tender: true, wagons: 4, vmax: 11, start: 'vila', cargo: 4 },
   { name: 'Barro', number: 18, color: 0x8a5a38, trim: 0xf4ead0, tender: false, wagons: 2, vmax: 10, start: 'castelo', cargo: 0 },
+  { name: 'Imperatriz', number: 101, color: 0x1f5a3a, trim: 0xf0e2b6, tender: true, model: 'pacifico', coaches: 3, vmax: 13, start: 'serra-alta', cargo: 0 },
+  { name: 'Andorinha', number: 35, color: 0x23539a, trim: 0xd9dde0, tender: true, model: 'aerodinamica', coaches: 3, vmax: 14.5, start: 'capital-desvio', cargo: 0 },
+  { name: 'Bigorna', number: 48, color: 0x232326, trim: 0xc9ccce, tender: true, model: 'consolidacao', wagons: 5, vmax: 9, start: 'vila-desvio', cargo: 1 },
+  { name: 'Tatu', number: 2, color: 0x2f4f86, trim: 0xf2c14e, tender: false, model: 'manobreira', wagons: 1, vmax: 7, start: 'porto-desvio', cargo: 0 },
 ];
 
 // Um "U" aberto para o norte, com uma baía no meio e dois lóbulos ao sul.

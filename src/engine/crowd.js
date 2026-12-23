@@ -85,7 +85,7 @@ export function createCrowd(scene) {
         mesh.visible = b.n > 0;
         if (b.changed) mesh.instanceMatrix.needsUpdate = true;
         mesh.castShadow = b.casts && b.radius > view.size * 0.011;
-        mesh.geometry = view.size > 130 && b.near.userData.far ? b.near.userData.far() : b.near;
+        mesh.geometry = view.size > (b.near.userData.farAt ?? 130) && b.near.userData.far ? b.near.userData.far() : b.near;
         b.n = 0; b.changed = false;
       }
     },

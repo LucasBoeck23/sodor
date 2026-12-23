@@ -6,30 +6,44 @@ import { TRAINS } from './map.js';
 export const DT = 1 / 60;
 export const DWELL = 7;
 const ACC = 1.6, BRAKE = 3.2, MAX_PATH = 8;
-export const LOCO = { len: 6.2, axle: 1.7 }, TENDER = { len: 3.8, axle: 1.1 }, WAGON = { len: 4.4, axle: 1.25 }, GAP = 0.45;
+/** Medidas dos veículos: len = comprimento, axle = do meio até o eixo da ponta, front = da frente até a origem do modelo (sem ela, a metade).
+ * Cada direção artística pode ter as suas (art.stock); as regras de circulação são as mesmas. */
+export const STOCK = { loco: { len: 6.2, axle: 1.7 }, tender: { len: 3.8, axle: 1.1 }, wagon: { len: 4.4, axle: 1.25 }, gap: 0.45 };
+export const frontOf = dim => dim.front ?? dim.len / 2;
+/** Medida de um veículo do trem. spec.model escolhe uma locomotiva de stock.models; o estilo que não a tiver usa a comum. */
+export function dimOf(stock, kind, spec) {
+  const own = stock.models?.[spec.model]?.[kind];
+  return own ?? (kind === 'coach' ? stock.coach ?? stock.wagon : kind === 'loco' && spec.tender && stock.goods || stock[kind]);
+}
 
 export const RUNNING = 0, AT_STATION = 1, WAIT_SIGNAL = 2, HELD = 3;
 
-export function createSim() {
+export function createSim(stock = STOCK) {
   const { nodes, edges } = buildTrack();
   const trains = TRAINS.map((spec, id) => {
     const vehicles = [];
     let at = 0;
-    const push = (kind, dim) => { vehicles.push({ kind, mid: at + dim.len / 2, axle: dim.axle }); at += dim.len + GAP; };
-    push('loco', LOCO);
-    if (spec.tender) push('tender', TENDER);
-    for (let i = 0; i < spec.wagons; i++) push('wagon', WAGON);
+    // mid = ponto entre os dois apoios; off = quanto a origem do modelo fica atrás dele
+    const push = kind => { const dim = dimOf(stock, kind, spec); vehicles.push({ kind, mid: at + frontOf(dim), axle: dim.axle, off: dim.off ?? 0 }); at += dim.len + stock.gap; };
+    push('loco');
+    if (spec.tender) push('tender');
+    for (let i = 0; i < (spec.wagons ?? 0); i++) push('wagon');
+    for (let i = 0; i < (spec.coaches ?? 0); i++) push('coach');
     const edge = edges.find(e => e.name === spec.start);
     edge.owner = id;
     const path = new Int16Array(MAX_PATH).fill(-1);
     path[0] = edge.id;
+    // Trem comprido começa com a cauda ainda no desvio de entrada: segura também a via de trás, como se tivesse vindo dela.
+    const length = at - stock.gap, gate = nodes[edge.from], from = edges[gate.ins[0]];
+    let pathLen = 1;
+    if (edge.signal - length < gate.clear && from.owner < 0 && gate.lockedBy < 0) { from.owner = id; path[1] = from.id; pathLen = 2; if (gate.outs.length > 1) { gate.lockedBy = id; gate.sw = gate.outs.indexOf(edge.id); } }
     return {
-      id, spec, vehicles, length: at - GAP, path, pathLen: 1, next: -1,
+      id, spec, vehicles, length, path, pathLen, next: -1,
       s: edge.signal, v: 0, odo: 0, throttle: 0.8, go: true, state: AT_STATION,
       dwell: 1.5 + id * 2.5, served: false, cargo: 0, wanted: spec.cargo, load: 0,
     };
   });
-  return { nodes, edges, trains, auto: true, time: 0 };
+  return { nodes, edges, trains, stock, auto: true, time: 0 };
 }
 
 export function toggleSwitch(sim, node) {
