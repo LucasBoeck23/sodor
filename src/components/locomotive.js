@@ -7,7 +7,7 @@ import { BLACK, STEEL, BRASS, P2, wheels, buffers, part } from './train-parts.js
 import { face, frame, scroll, number, rivets, turned } from './ornaments.js';
 import { addLights } from './headlight.js';
 
-const DRIVER = 0.62, SMALL = 0.42, CRANK = 0.3;
+export const DRIVER = 0.62, SMALL = 0.42, CRANK = 0.3;
 /** Boca da chaminé, em coordenadas da locomotiva. */
 export const CHIMNEY = { y: 3.8, z: 2.25 };
 
@@ -22,7 +22,8 @@ function plate(b, x, y, z, side, value, field, r = 0.3) {
   b.skin(METAL); number(b, flat ? face(x + k * 0.032, y, z, side) : face(x, y, z + 0.032, 'front'), value, r * 0.95, 0xf3cf6a);
 }
 
-function locoBody(spec) {
+/** open = a cabine oca, para quem entra nela (components/cabin.js põe o interior). */
+export function locoBody(spec, open = false) {
   const b = new Bag(), c = spec.color, t = spec.trim, GOLD = BRASS, field = spec.tender ? 0x7a1f1a : BLACK;
   // Chassi e passadiço
   b.skin(PAINT).box(1.7, 0.3, 5.7, BLACK, 0, 0.98, 0).box(2.2, 0.1, 5.8, BLACK, 0, 1.16, 0).box(2.24, 0.05, 5.5, t, 0, 1.1, 0);
@@ -75,11 +76,13 @@ function locoBody(spec) {
 
   // Cabine
   const cz = -1.95;
-  b.skin(PAINT).box(2.1, 1.15, 1.6, c, 0, 1.75, cz);
+  if (open) for (const s of [-1, 1]) b.skin(PAINT).box(0.05, 1.15, 1.6, c, s * 1.025, 1.75, cz);
+  else b.skin(PAINT).box(2.1, 1.15, 1.6, c, 0, 1.75, cz);
   for (const x of [-0.98, 0.98]) for (const z of [-0.72, 0.72]) b.box(0.14, 1.0, 0.16, c, x, 2.8, cz + z);
-  b.skin(MATTE).box(1.9, 0.98, 1.1, 0x33343c, 0, 2.78, cz);
+  b.skin(MATTE);
+  if (!open) b.box(1.9, 0.98, 1.1, 0x33343c, 0, 2.78, cz);
   b.skin(METAL);
-  for (const q of [1, -1]) for (const x of [-0.5, 0.5]) b.cyl(0.25, 0.25, 0.06, 18, GOLD, x, 2.85, cz + q * 0.56, P2).cyl(0.19, 0.19, 0.08, 18, 0xbfe0e6, x, 2.85, cz + q * 0.56, P2);
+  if (!open) for (const q of [1, -1]) for (const x of [-0.5, 0.5]) b.cyl(0.25, 0.25, 0.06, 18, GOLD, x, 2.85, cz + q * 0.56, P2).cyl(0.19, 0.19, 0.08, 18, 0xbfe0e6, x, 2.85, cz + q * 0.56, P2);
   for (const s of [-1, 1]) {
     b.skin(METAL).box(0.05, 0.05, 1.3, GOLD, s * 1.05, 2.34, cz); // parapeito
     for (const z of [-0.83, 0.83]) { b.cyl(0.024, 0.024, 1.15, 6, 0xf0c75a, s * 1.1, 1.95, cz + z); for (const y of [1.4, 2.5]) b.ball(0.04, GOLD, s * 1.1, y, cz + z, 0); }
@@ -159,13 +162,13 @@ const pistonGeo = once(() => new Bag().skin(METAL).box(0.08, 0.1, 1.5, 0xd8dcdf,
 /** add: como as peças que se repetem entre os trens entram na cena. */
 export function createLocomotive(spec, add = part) {
   const object = new T.Group();
-  part(locoBody(spec), object, enamel);
+  const body = part(locoBody(spec), object, enamel);
   addLights(object, [[0, 3.05, 2.925, 0.215], [-0.82, 1.33, 2.9, 0.075], [0.82, 1.33, 2.9, 0.075]], add);
   const axles = [1.35, 0, -1.35].map(z => { const a = add(driverWheels(), object, enamel); a.position.set(0, DRIVER, z); return a; });
   const rods = [-0.93, 0.93].map(x => { const m = add(rodGeo(), object, enamel); m.position.x = x; return m; });
   const pistons = [-1, 1].map(x => { const m = add(pistonGeo(), object, enamel); m.position.set(x, 0.72, 0); return m; });
   return {
-    object,
+    object, body,
     /** odo = distância percorrida: rodas e bielas nunca patinam. */
     update(odo) {
       const ang = odo / DRIVER;

@@ -5,6 +5,7 @@
 // conta da placa de vídeo a partir da idade, então por quadro muda um único número: o relógio.
 // Não projeta sombra: ela não teria como se desfazer aos poucos junto com a fumaça.
 import * as T from '../../vendor/three.min.js';
+import { lightUniforms } from '../engine/daylight.js';
 
 export const SMOKE = { tamanho: 1.15, duracao: 4.2, subida: 1.7, vento: 0.9, espalhar: 0.3, densidade: 0.8, fuligem: 0.4 };
 
@@ -36,7 +37,7 @@ function noiseTexture() {
 const VERTEX = `
   attribute vec4 birth, look; // x y z hora | duração, tamanho, sorteio, força
   uniform float uNow; uniform vec4 uMove; // subida, vento
-  varying vec2 vAt; varying vec4 vLife; // idade 0 a 1, sorteio, força, abertura
+  varying vec2 vAt; varying float vNear; varying vec4 vLife; // idade 0 a 1, sorteio, força, abertura
   void main() {
     float age = uNow - birth.w, u = age / look.x;
     if (u < 0. || u >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
@@ -50,11 +51,12 @@ const VERTEX = `
     vAt = position.xy; vLife = vec4(u, look.z, look.w, open);
     vec4 view = viewMatrix * vec4(at, 1.);
     view.xy += position.xy * look.y * open;
+    vNear = projectionMatrix[3][3] > .5 ? 1. : smoothstep(1.4, 4.5, -view.z); // dentro da cabine a fumaça não entra
     gl_Position = projectionMatrix * view;
   }`;
 const SHAPE = `
   uniform sampler2D uNoise; uniform vec4 uInk; // densidade, fuligem
-  varying vec2 vAt; varying vec4 vLife;
+  varying vec2 vAt; varying vec4 vLife; varying float vNear;
   vec2 swirl(vec2 p) { float a = vLife.y * 6.283 + vLife.x * (vLife.y - .5) * 2.4, c = cos(a), s = sin(a); return mat2(c, s, -s, c) * p; }
   float cloud(vec2 p) {
     vec2 q = swirl(p), o = vec2(vLife.y * 7.3, vLife.y * 3.1);
@@ -65,18 +67,18 @@ const SHAPE = `
     return smoothstep(.2 + wear, .55 + wear, (1. - r) * .95 + (n - .5) * 1.25) * smoothstep(1., .72, r);
   }`;
 const FRAGMENT = `${SHAPE}
-  uniform vec3 uSun;
+  uniform vec3 uSun, uAir;
   void main() {
     float r = length(vAt);
     if (r > 1.) discard;
     float n = cloud(vAt), u = vLife.x;
-    float a = thick(r, n) * uInk.x * (1. - u) * (1. - u * .35) * smoothstep(0., .03, u) * (.55 + .45 * vLife.z);
+    float a = thick(r, n) * uInk.x * (1. - u) * (1. - u * .35) * smoothstep(0., .03, u) * (.55 + .45 * vLife.z) * vNear;
     if (a < .012) discard;
     // Volume: metade é uma esfera macia, metade é a diferença de ruído na direção do sol.
     vec3 sun = (viewMatrix * vec4(uSun, 0.)).xyz;
     float light = .4 + .42 * dot(vec3(vAt, sqrt(1. - r * r)), sun) + (n - cloud(vAt + sun.xy * .2)) * 1.9;
     vec3 ink = mix(vec3(.9, .87, .82), vec3(.1, .095, .1), uInk.y * vLife.z * (1. - .75 * smoothstep(0., .55, u)));
-    gl_FragColor = vec4(ink * mix(vec3(.3, .33, .41), vec3(1.25, 1.18, 1.05), clamp(light, 0., 1.)), a);
+    gl_FragColor = vec4(ink * mix(vec3(.3, .33, .41), vec3(1.25, 1.18, 1.05), clamp(light, 0., 1.)) * uAir, a);
     #include <tonemapping_fragment>
   }`;
 export function createSmoke({ max = 360, params = SMOKE } = {}) {
@@ -87,7 +89,7 @@ export function createSmoke({ max = 360, params = SMOKE } = {}) {
   for (const a of [birth, look]) a.setUsage(T.DynamicDrawUsage);
   g.setAttribute('birth', birth); g.setAttribute('look', look);
   g.instanceCount = max;
-  const uniforms = { uNow: { value: 0 }, uMove: { value: new T.Vector4() }, uInk: { value: new T.Vector4() }, uNoise: { value: noiseTexture() }, uSun: { value: new T.Vector3(-0.55, 0.95, 0.32).normalize() } };
+  const uniforms = { uNow: { value: 0 }, uMove: { value: new T.Vector4() }, uInk: { value: new T.Vector4() }, uNoise: { value: noiseTexture() }, uSun: lightUniforms.uSunDir, uAir: lightUniforms.uAir };
   const object = new T.Mesh(g, new T.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false }));
   object.frustumCulled = false;
   object.renderOrder = 5;

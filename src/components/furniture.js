@@ -1,5 +1,6 @@
 // Mobília de plataforma e de cais: bancos, caixotes, barris, floreiras, luminárias. Tudo olha para +z.
 import { ring } from '../engine/geo.js';
+import { SKIN } from '../engine/skins.js';
 import { suitcase } from './figures.js';
 
 const P2 = Math.PI / 2, IRON = 0x26302e, GOLD = 0xe0b04a, BLOOM = [0xd8453a, 0xf0a7b8, 0xf2c230, 0xf7f1e2, 0xa05fa8];
@@ -56,7 +57,7 @@ export function platformLamp(b, own, x, y, z, turn = 0) {
     b.box(0.045, 0.045, 0.5, IRON, 0, 1.98, 0.25).add(ring(0.13, 0.018), IRON, 0, 1.82, 0.13, 0, P2).cyl(0.01, 0.01, 0.2, 4, IRON, 0, 1.88, 0.46);
     b.cyl(0.17, 0.08, 0.15, 10, 0x7a573b, 0, 1.72, 0.46).ball(0.17, 0x5a8c3e, 0, 1.82, 0.46, 1);
     for (let i = 0; i < 6; i++) b.ball(0.06, BLOOM[own() * 5 | 0], Math.cos(i * 1.05) * 0.16, 1.84, 0.46 + Math.sin(i * 1.05) * 0.16, 0);
-    b.cyl(0.19, 0.12, 0.36, 6, 0xffe7a0, 0, 2.68, 0).cyl(0.13, 0.13, 0.05, 6, IRON, 0, 2.5, 0).cyl(0.07, 0.26, 0.16, 6, IRON, 0, 2.94, 0).cyl(0.02, 0.05, 0.1, 6, GOLD, 0, 3.06, 0);
+    b.skin(SKIN.lampada).cyl(0.19, 0.12, 0.36, 6, 0xffe7a0, 0, 2.68, 0).skin().cyl(0.13, 0.13, 0.05, 6, IRON, 0, 2.5, 0).cyl(0.07, 0.26, 0.16, 6, IRON, 0, 2.94, 0).cyl(0.02, 0.05, 0.1, 6, GOLD, 0, 3.06, 0);
     for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; b.box(0.02, 0.38, 0.02, IRON, Math.sin(a) * 0.155, 2.68, Math.cos(a) * 0.155, 0.19 * Math.cos(a), 0, -0.19 * Math.sin(a)); }
   });
 }

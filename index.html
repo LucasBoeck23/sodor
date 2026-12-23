@@ -18,6 +18,11 @@
   <button id="ilha">Ver a ilha</button>
   <select id="mapa" aria-label="Escolher o mapa"></select>
 </nav>
+<section id="tempo" aria-label="Hora do dia">
+  <button id="passar" aria-pressed="true" title="Deixa o dia passar sozinho">Passar o tempo</button>
+  <input id="hora" type="range" min="0" max="23.98" step="0.02" aria-label="Hora do dia">
+  <output id="relogio" for="hora"></output>
+</section>
 <p id="ajuda">Arraste para mover, botão direito gira, roda aproxima.<br>Clique nas setas amarelas para mudar os desvios.</p>
 <div id="aviso" role="status"></div>
 <section id="painel" aria-label="Controle dos trens">
@@ -27,9 +32,11 @@
     <button id="partir">Parar</button>
     <label>Velocidade <input id="vel" type="range" min="20" max="100"></label>
     <button id="seguir">Seguir</button>
+    <button id="lado">Trocar de lado</button>
   </div>
-  <div class="linha"><span>Carga</span><div id="cargas"></div></div>
-  <label class="linha"><input id="auto" type="checkbox"> Desviar sozinho quando a via estiver ocupada</label>
+  <div class="linha"><button id="cabine" title="Tecla C">Entrar na cabine</button><p id="dica">Arraste para olhar em volta. W A S D anda, a roda aproxima, Esc sai.</p></div>
+  <div class="linha" id="carga"><span>Carga</span><div id="cargas"></div></div>
+  <label class="linha" id="desvios"><input id="auto" type="checkbox"> Desviar sozinho quando a via estiver ocupada</label>
 </section>
 </body>
 </html>

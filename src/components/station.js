@@ -17,7 +17,7 @@ function clockFace(b, x, y, z, r) {
 }
 /** Janela em arco na parede z. shutters = venezianas; own = floreira com esse sorteio. */
 function arched(b, x, y, z, { w = 0.84, h = 1.3, shutters = false, own } = {}) {
-  b.box(w, h, 0.1, WHITE, x, y, z).cyl(w / 2, w / 2, 0.1, 16, WHITE, x, y + h / 2, z, P2).skin(SKIN.vidro).box(w - 0.18, h - 0.12, 0.13, 0x4f6f7d, x, y, z).cyl(w / 2 - 0.09, w / 2 - 0.09, 0.13, 16, 0x4f6f7d, x, y + h / 2, z, P2).skin();
+  b.box(w, h, 0.1, WHITE, x, y, z).cyl(w / 2, w / 2, 0.1, 16, WHITE, x, y + h / 2, z, P2).skin(SKIN.vitrine).box(w - 0.18, h - 0.12, 0.13, 0x4f6f7d, x, y, z).cyl(w / 2 - 0.09, w / 2 - 0.09, 0.13, 16, 0x4f6f7d, x, y + h / 2, z, P2).skin();
   b.box(0.05, h + w * 0.42, 0.16, WHITE, x, y + w * 0.2, z).box(w - 0.1, 0.05, 0.16, WHITE, x, y + h / 2, z).box(w - 0.1, 0.05, 0.16, WHITE, x, y, z).box(w + 0.2, 0.1, 0.3, STONE, x, y - h / 2 - 0.03, z + 0.07).box(0.16, 0.22, 0.17, STONE, x, y + h / 2 + w / 2 + 0.03, z);
   if (shutters) for (const s of [-1, 1]) { const q = x + s * (w / 2 + 0.17); b.box(0.28, h, 0.09, GREEN, q, y, z + 0.02); for (let i = 0; i < 6; i++) b.box(0.21, 0.04, 0.12, DEEP, q, y + h * (i / 5 - 0.5) * 0.8, z + 0.02); }
   if (own) { b.box(w + 0.1, 0.2, 0.24, 0x8a5b38, x, y - h / 2 - 0.02, z + 0.24); blooms(b, own, w + 0.05, 0.22, x, y - h / 2 + 0.1, z + 0.24); }
@@ -25,11 +25,11 @@ function arched(b, x, y, z, { w = 0.84, h = 1.3, shutters = false, own } = {}) {
 }
 /** Porta dupla com bandeira em leque; y = soleira. */
 function doors(b, x, y, z, w = 1.35) {
-  b.box(w + 0.24, 2.05, 0.12, WHITE, x, y + 1.02, z).cyl(w / 2 + 0.12, w / 2 + 0.12, 0.12, 20, WHITE, x, y + 2.05, z, P2).skin(SKIN.vidro).cyl(w / 2 - 0.02, w / 2 - 0.02, 0.15, 20, 0x4f6f7d, x, y + 2.05, z, P2).skin();
+  b.box(w + 0.24, 2.05, 0.12, WHITE, x, y + 1.02, z).cyl(w / 2 + 0.12, w / 2 + 0.12, 0.12, 20, WHITE, x, y + 2.05, z, P2).skin(SKIN.vitrine).cyl(w / 2 - 0.02, w / 2 - 0.02, 0.15, 20, 0x4f6f7d, x, y + 2.05, z, P2).skin();
   for (const a of [-0.8, 0, 0.8]) b.box(0.05, w / 2, 0.18, WHITE, x + Math.sin(a) * w / 4, y + 2.05 + Math.cos(a) * w / 4, z, 0, 0, -a);
   for (const s of [-1, 1]) {
     const q = x + s * w / 4;
-    b.box(w / 2 - 0.03, 1.98, 0.17, GREEN, q, y + 1, z).box(w / 2 - 0.2, 0.62, 0.19, DEEP, q, y + 0.45, z).skin(SKIN.vidro).box(w / 2 - 0.2, 0.86, 0.19, 0x4f6f7d, q, y + 1.36, z).skin().ball(0.05, GOLD, x + s * 0.08, y + 0.92, z + 0.11, 1);
+    b.box(w / 2 - 0.03, 1.98, 0.17, GREEN, q, y + 1, z).box(w / 2 - 0.2, 0.62, 0.19, DEEP, q, y + 0.45, z).skin(SKIN.vitrine).box(w / 2 - 0.2, 0.86, 0.19, 0x4f6f7d, q, y + 1.36, z).skin().ball(0.05, GOLD, x + s * 0.08, y + 0.92, z + 0.11, 1);
   }
   return b.box(w + 0.24, 0.09, 0.19, WHITE, x, y + 2.03, z).box(w + 0.5, 0.08, 0.5, STONE, x, y + 0.02, z + 0.15);
 }
@@ -50,7 +50,7 @@ export function station(bag, r, L) {
   const slope = Math.atan(1.9 / 2.3);
   for (const q of [-1, 1]) {
     for (const a of [-1, 1]) bag.box(3.05, 0.2, 0.1, WHITE, bx + a * 1.17, 5.12, q * 7.04, 0, 0, -a * slope);
-    bag.box(0.12, 1.1, 0.12, WHITE, bx, 6.0, q * 7.04).ball(0.11, GOLD, bx, 6.6, q * 7.04, 1).cyl(0.42, 0.42, 0.08, 18, WHITE, bx, 4.85, q * 7.04, P2).skin(SKIN.vidro).cyl(0.32, 0.32, 0.1, 18, 0x4f6f7d, bx, 4.85, q * 7.04, P2).skin().box(0.05, 0.64, 0.12, WHITE, bx, 4.85, q * 7.04).box(0.64, 0.05, 0.12, WHITE, bx, 4.85, q * 7.04);
+    bag.box(0.12, 1.1, 0.12, WHITE, bx, 6.0, q * 7.04).ball(0.11, GOLD, bx, 6.6, q * 7.04, 1).cyl(0.42, 0.42, 0.08, 18, WHITE, bx, 4.85, q * 7.04, P2).skin(SKIN.vitrine).cyl(0.32, 0.32, 0.1, 18, 0x4f6f7d, bx, 4.85, q * 7.04, P2).skin().box(0.05, 0.64, 0.12, WHITE, bx, 4.85, q * 7.04).box(0.64, 0.05, 0.12, WHITE, bx, 4.85, q * 7.04);
     bag.inside(bx, 0, q * 6.5, q > 0 ? 0 : Math.PI, 1, b => arched(b, 0, 2.6, 0.03, { shutters: true, own }));
   }
   for (const z of [3.2, 5.2]) {
@@ -81,7 +81,7 @@ export function station(bag, r, L) {
     for (let i = 0; i < 4; i++) b.skin(SKIN.pedra).box(2.6, 0.32, 0.34 * (4 - i), 0xcfc3ab, -tz, 0.14 + i * 0.32, 1.88 + 0.17 * (4 - i)).skin();
     for (const s of [-1, 1]) {
       b.box(0.24, 1.1, 1.5, STONE, -tz + s * 1.4, 0.55, 2.62); planter(b, own, -tz + s * 1.4, 1.1, 3.15, 0.6);
-      b.box(0.05, 0.05, 0.24, IRON, -tz + s * 1.15, 3.1, 1.98).cyl(0.11, 0.07, 0.24, 6, 0xffe7a0, -tz + s * 1.15, 2.92, 2.08).cyl(0.02, 0.15, 0.1, 6, IRON, -tz + s * 1.15, 3.09, 2.08);
+      b.box(0.05, 0.05, 0.24, IRON, -tz + s * 1.15, 3.1, 1.98).skin(SKIN.lampada).cyl(0.11, 0.07, 0.24, 6, 0xffe7a0, -tz + s * 1.15, 2.92, 2.08).skin().cyl(0.02, 0.15, 0.1, 6, IRON, -tz + s * 1.15, 3.09, 2.08);
     }
     b.skin(SKIN.telha).box(2.7, 0.1, 1.2, ROOF, -tz, 4.05, 2.35, 0.4).skin(); // beiral da entrada
     for (const s of [-1, 1]) b.box(0.09, 0.09, 1.1, WHITE, -tz + s * 1.2, 3.72, 2.25, -0.75);
@@ -101,6 +101,7 @@ export function station(bag, r, L) {
     for (const s of [-1, 1]) bag.add(ring(0.5, 0.035, P2, 8), DEEP, 3 + s * 0.5, 3.3, z, 0, s > 0 ? Math.PI : 0).add(ring(0.12, 0.025), GOLD, 3 + s * 0.2, 3.62, z).add(ring(0.5, 0.035, P2, 8), DEEP, 3, 3.3, z + s * 0.5, 0, s * P2);
     bag.box(2.9, 0.09, 0.09, DEEP, 4.3, 3.93, z, 0, 0, 0.09);
   }
+  for (const z of [-4.6, 0, 4.6]) bag.cyl(0.015, 0.015, 0.3, 4, IRON, 3.9, 3.8, z).cyl(0.07, 0.24, 0.14, 12, DEEP, 3.9, 3.6, z).skin(SKIN.lampada).ball(0.12, 0xffe7a0, 3.9, 3.5, z, 1).skin(); // pendentes
   // ---------- Cerca, placas, luminárias e mobília
   for (let z = -H + 0.15; z <= H; z += 0.62) if (Math.abs(z) > 6.8) bag.box(0.07, 0.85, 0.14, WHITE, 5.75, 1.68, z).cyl(0, 0.1, 0.12, 4, WHITE, 5.75, 2.16, z, 0, Math.PI / 4);
   for (const s of [-1, 1]) {

@@ -2,6 +2,7 @@
 // lendo a textura do campo, então um bloco novo de terreno custa zero de memória.
 import * as T from '../../vendor/three.min.js';
 import { noiseUniform, noiseGLSL } from '../engine/noise.js';
+import { receiveLight } from '../engine/daylight.js';
 
 export function createGround(field) {
   const W = field.nx - 1, H = field.nz - 1, uniforms = { uSurf: { value: field.surface }, uTint: { value: field.tint }, uLattice: noiseUniform };
@@ -15,6 +16,7 @@ export function createGround(field) {
   };
   const material = new T.MeshLambertMaterial();
   material.onBeforeCompile = s => {
+    receiveLight(s);
     lift('sf.x')(s); // a luz já leu o campo
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uTint; uniform highp sampler2D uSurf; varying vec2 vField;' + `
       float gh(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }

@@ -5,6 +5,7 @@ import { createCamera } from './engine/camera.js';
 import { createField } from './engine/field.js';
 import { Bag, matte, rng } from './engine/geo.js';
 import { clock } from './engine/skins.js';
+import { setHour } from './engine/daylight.js';
 import { createGround } from './components/ground.js';
 import { createGrass, createFlowers, GRASS, FLOWERS } from './components/grass.js';
 import { createWater, WATER } from './components/water.js';
@@ -164,6 +165,7 @@ $('#copiar').onclick = async () => {
   catch { $('#copiar').textContent = 'Não foi possível copiar'; }
   setTimeout(() => { $('#copiar').textContent = 'Copiar ajustes'; }, 1500);
 };
+$('#luz input').oninput = e => setHour(+e.target.value);
 const first = decodeURIComponent(location.hash.slice(1));
 show(first in ITEMS ? first : 'Grama');
 
@@ -178,4 +180,4 @@ requestAnimationFrame(function frame(now) {
   tick?.(dt, time);
   stage.render(view, raw);
 });
-window.oficina = { stage, view, show, nomes: Object.keys(ITEMS) };
+window.oficina = { setHour, stage, view, show, nomes: Object.keys(ITEMS) };

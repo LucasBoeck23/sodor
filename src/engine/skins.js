@@ -2,8 +2,11 @@
 // Cada peça diz qual superfície usa (bag.skin(SKIN.telha)); o número viaja no canal alfa da cor.
 // O desenho segue a direção da parede e some aos poucos de longe, para não cintilar.
 import { noiseUniform, noiseGLSL } from './noise.js';
+import { receiveLight } from './daylight.js';
 
-export const SKIN = { liso: 0, telha: 1, tijolo: 2, pedra: 3, reboco: 4, tabua: 5, torre: 6, folha: 7, vidro: 8, rocha: 9 };
+export const SKIN = { liso: 0, telha: 1, tijolo: 2, pedra: 3, reboco: 4, tabua: 5, torre: 6, folha: 7, vidro: 8, rocha: 9, lampada: 10, vitrine: 11 };
+// À noite acendem: vidro (janela de casa, cada uma na sua hora), vitrine (janela que fica sempre acesa) e lampada.
+// Na peça de vidro, o azul da cor vira o sorteio que diz a que horas ela acende (ver expand em geo.js).
 export const skinByte = id => 255 - id * 20;
 /** Relógio do vento, um só para todas as folhas. */
 export const clock = { value: 0 };
@@ -19,6 +22,7 @@ const COMMON = `
 
 export function skinned(material) {
   material.onBeforeCompile = s => {
+    receiveLight(s);
     s.uniforms.uClock = clock; s.uniforms.uLattice = noiseUniform;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; uniform float uClock;')
       .replace('#include <color_vertex>', `#include <color_vertex>
@@ -40,6 +44,7 @@ export function skinned(material) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         #ifdef USE_COLOR_ALPHA
         int skin = int((1. - vColor.a) * 12.75 + .5);
+        if (skin == 8) diffuseColor.b = diffuseColor.g * 1.4;
         if (skin > 0 && length(fwidth(vWp)) < .33) { // mais longe que isso, a textura não se vê
           vec3 wn = normalize((vec4(vNormal, 0.) * viewMatrix).xyz);
           vec2 side = normalize(vec2(-wn.z, wn.x) + 1e-4);
@@ -63,9 +68,14 @@ export function skinned(material) {
             k = mix(.95, mix(.55, .84 + .3 * h21(vec2(c, 3.)), smoothstep(.02, .1, min(f, 1. - f))) * (.88 + .2 * vnoise(vec2(p.x * 14., p.y * 1.6))), fade);
           } else if (skin == 7) {
             float fade = smoothstep(.22, .05, px); if (fade > 0.) k = mix(1., .8 + .4 * vnoise3(vWp * 5.), fade);
-          } else if (skin == 8) { float g = fract((p.x + p.y) * .45); k = 1.; diffuseColor.rgb += vec3(.16, .22, .25) * (smoothstep(.3, .36, g) - smoothstep(.55, .6, g)); }
+          } else if (skin == 8 || skin == 11) { float g = fract((p.x + p.y) * .45); k = 1.; diffuseColor.rgb += vec3(.16, .22, .25) * (smoothstep(.3, .36, g) - smoothstep(.55, .6, g)); }
           else if (skin == 9) { k = .72 + .4 * vnoise(vWp.xz * 1.5 + vWp.y * 2.1) + .16 * vnoise(vec2(vWp.y * 7., vWp.x + vWp.z)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.13, .2, .055), smoothstep(.55, .9, wn.y) * smoothstep(.45, .7, vnoise(vWp.xz * 1.1)) * .8); }
           diffuseColor.rgb *= k;
+        }
+        if (uNight > 0. && (skin == 8 || skin == 10 || skin == 11)) {
+          float on = uNight * (skin == 8 ? smoothstep(0., .03, uHomes - vColor.b * .97) : 1.);
+          totalEmissiveRadiance += mix(vec3(1., .4, .08), vec3(1., .56, .2), fract(vColor.b * 7.3)) * on * (skin == 10 ? 2.6 : 1.15);
+          diffuseColor.rgb *= 1. - .85 * on;
         }
         #endif`);
   };

@@ -16,10 +16,14 @@ export function seenFirst(index, hidden) {
   return seen;
 }
 
+/** all = true: a câmera está no chão (vista da cabine) e vê também o que fica virado para baixo. */
+export const sight = { all: false };
+
 /** A câmera desenha só os primeiros seen índices; a sombra, todos. */
 export function drawSeen(mesh, seen) {
   const g = mesh.geometry;
   g.setDrawRange(0, seen);
+  mesh.onBeforeRender = () => { g.drawRange.count = sight.all ? Infinity : seen; };
   mesh.onBeforeShadow = () => { g.drawRange.count = Infinity; };
   mesh.onAfterShadow = () => { g.drawRange.count = seen; };
   return mesh;

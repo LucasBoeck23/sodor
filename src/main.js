@@ -1,10 +1,12 @@
 import * as T from '../vendor/three.min.js';
 import { createSim, step, sampleTrain, toggleSwitch, DT } from './core/sim.js';
 import { createWorld } from './world/world.js';
+import { createRide } from './world/ride.js';
 import { createCamera } from './engine/camera.js';
 import { createLoop } from './engine/loop.js';
 import { createStage } from './engine/stage.js';
-import { createUI, write } from './ui.js';
+import { createUI, createTime, write } from './ui.js';
+import { setHour } from './engine/daylight.js';
 import { VIEW } from './core/map.js';
 
 const canvas = document.querySelector('canvas');
@@ -14,7 +16,9 @@ const sim = createSim();
 // ?ilhas=4 repete a ilha 4 x 4, para testar mapas grandes.
 const world = await createWorld(stage, sim, { repeat: Number(new URLSearchParams(location.search).get('ilhas')) || 1 }), { rails } = world;
 const view = createCamera(canvas, VIEW);
-const ui = createUI(sim, view);
+const ride = createRide(stage, sim, world, canvas, view), ui = createUI(sim, view, ride);
+// ?hora=20 abre parado nesse horário.
+const asked = parseFloat(new URLSearchParams(location.search).get('hora')), day = createTime(asked >= 0 && asked < 24 ? asked : 9.5, !(asked >= 0));
 
 // Clique: distância na tela até desvios e trens.
 const v = new T.Vector3(), tmp = new Float32Array(3);
@@ -49,17 +53,22 @@ const loop = createLoop(stage.renderer.getContext(), (raw, unlocked) => {
   acc += dt;
   while (acc >= DT) { step(sim); acc -= DT; }
 
+  const lag = DT - acc;
   if (view.follow >= 0) {
     const t = sim.trains[view.follow];
-    sampleTrain(sim, t, t.length * 0.35, target);
+    sampleTrain(sim, t, t.length * 0.35 + t.v * lag, target);
     target[1] += 1.5;
   }
-  view.update(dt, view.follow >= 0 ? target : null);
-  world.update(dt, time, view);
+  if (!ride.on) view.update(dt, view.follow >= 0 ? target : null);
+  day.update(dt);
+  setHour(day.hour);
+  const eye = ride.on ? ride.view : view;
+  world.update(dt, time, eye, lag);
+  ride.update(dt, time);
   if ((uiAt += dt) > 0.2) { uiAt = 0; ui.tick(); }
   if ((fpsAt += dt) > 0.5) { fpsAt = 0; showFps(); }
   // Enquanto a ilha é montada, quadro lento é da abertura: não é motivo para baixar a resolução.
-  stage.render(view, raw, !unlocked && performance.now() > settled);
+  stage.render(eye, raw, !unlocked && performance.now() > settled);
 });
 
 const fps = document.querySelector('#fps b'), detail = document.querySelector('#fps span'), unlock = document.querySelector('#destravar');
@@ -82,6 +91,6 @@ let savedLimit = null;
 try { savedLimit = localStorage.getItem('limite'); } catch {} // navegador com armazenamento bloqueado
 setLimited(savedLimit !== 'livre');
 unlock.onclick = () => setUnlocked(!loop.unlocked);
-window.sodor = { sim, view, stage, world, loop };
+window.sodor = { ride, day, sim, view, stage, world, loop };
 loop.start();
 const opening = setInterval(() => { if (world.chunks.ready) { clearInterval(opening); sodor.openedIn = performance.now(); settled = sodor.openedIn + 1500; document.body.classList.add('pronto'); } }, 30);

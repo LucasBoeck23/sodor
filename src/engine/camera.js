@@ -6,7 +6,7 @@ const MIN = 11;
 /** x, z, size: enquadramento inicial. max: zoom mais distante. panX, panZ: até onde dá para arrastar. */
 export function createCamera(el, { x = -4, z = 4, size = 150, max = 230, panX = 150, panZ = 110 } = {}) {
   const cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 2200);
-  const c = { cam, aspect: 1, x, y: 2, z, az: Math.PI / 4, el: 0.66, size, tSize: size, tAz: Math.PI / 4, tEl: 0.66, follow: -1, onClick: null };
+  const c = { cam, aspect: 1, x, y: 2, z, az: Math.PI / 4, el: 0.66, size, tSize: size, tAz: Math.PI / 4, tEl: 0.66, follow: -1, onClick: null, locked: false }; // locked: quem manda é a vista da cabine
   const keys = new Set(), pts = new Map();
   let moved = 0;
 
@@ -20,7 +20,7 @@ export function createCamera(el, { x = -4, z = 4, size = 150, max = 230, panX = 
   c.zoom = f => { c.tSize = Math.max(MIN, Math.min(max, c.tSize * f)); };
 
   el.addEventListener('contextmenu', e => e.preventDefault());
-  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; });
+  el.addEventListener('pointerdown', e => { if (c.locked) return; el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; });
   el.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId);
     if (!p) return;
@@ -32,8 +32,8 @@ export function createCamera(el, { x = -4, z = 4, size = 150, max = 230, panX = 
   });
   el.addEventListener('pointerup', e => { if (pts.delete(e.pointerId) && moved < 5 && e.button === 0) c.onClick?.(e.clientX, e.clientY); });
   el.addEventListener('pointercancel', e => pts.delete(e.pointerId));
-  el.addEventListener('wheel', e => { e.preventDefault(); c.zoom(Math.exp(Math.max(-120, Math.min(120, e.deltaY)) * 0.0015)); }, { passive: false });
-  addEventListener('keydown', e => { if (!e.ctrlKey && !e.metaKey && !e.altKey) keys.add(e.code); });
+  el.addEventListener('wheel', e => { e.preventDefault(); if (!c.locked) c.zoom(Math.exp(Math.max(-120, Math.min(120, e.deltaY)) * 0.0015)); }, { passive: false });
+  addEventListener('keydown', e => { if (!c.locked && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input,select')) keys.add(e.code); });
   addEventListener('keyup', e => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
 

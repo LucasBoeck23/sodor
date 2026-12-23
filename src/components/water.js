@@ -2,6 +2,7 @@
 // Rio: a água segue o leito (along = distância ao longo do rio), mais rápida no meio, com esteira atrás das pedras.
 // Tudo se move na placa de vídeo: a malha é montada uma vez e nunca mais é tocada.
 import * as T from '../../vendor/three.min.js';
+import { receiveLight } from '../engine/daylight.js';
 
 export const WATER = { ondas: 0.3, ritmo: 1, espuma: 0.8, correnteza: 1.7, brilho: 0.8 };
 const REACH = 24; // até onde a praia influencia o mar
@@ -64,6 +65,7 @@ export function createWater(field, width, depth, { river = () => null, params = 
     float phase(vec2 p, float s) { return s / 7. + uT * .13 * uSpeed + (textureLod(uN, p * .0045, 0.).b - .5) * 3.4; }`;
   const mat = new T.MeshPhongMaterial({ color: 0xffffff, shininess: 110, specular: 0x8fa3ad });
   mat.onBeforeCompile = s => {
+    receiveLight(s);
     Object.assign(s.uniforms, u);
     const head = '#include <common>\nvarying vec2 vW; varying vec4 vSea; varying vec2 vFlow; uniform float uT, uSpeed; uniform vec4 uP; uniform sampler2D uH, uN;' + swell;
     s.vertexShader = s.vertexShader.replace('#include <common>', head + '\nattribute vec4 aSea; attribute vec2 aFlow;')
@@ -166,8 +168,20 @@ export function createWater(field, width, depth, { river = () => null, params = 
     object.add(mesh);
     rows.push({ mesh, z0, ends });
   }
+  // Mar além da bandeja da maquete, até o horizonte: só na vista da cabine.
+  const beyond = new T.BufferGeometry(), F = 1100, X = width / 2, Z = depth / 2, sheet = [];
+  for (const [x0, z0, x1, z1] of [[-F, -F, F, -Z], [-F, Z, F, F], [-F, -Z, -X, Z], [X, -Z, F, Z]]) for (const [x, z] of [[x0, z0], [x0, z1], [x1, z0], [x1, z0], [x0, z1], [x1, z1]]) sheet.push(x, 0, z);
+  beyond.setAttribute('position', new T.Float32BufferAttribute(sheet, 3));
+  beyond.setAttribute('normal', new T.Float32BufferAttribute(sheet.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
+  beyond.setAttribute('aSea', new T.Float32BufferAttribute(sheet.flatMap((_, i) => i % 3 ? [] : [REACH, 1, 0, 0]), 4));
+  beyond.setAttribute('aFlow', new T.Float32BufferAttribute(new Float32Array(sheet.length / 3 * 2), 2));
+  const horizon = new T.Mesh(beyond, mat);
+  horizon.renderOrder = 3; horizon.frustumCulled = horizon.visible = false;
+  object.add(horizon);
   /** Metade da caixa, em x e z, que a tela cobre no nível do mar. A folga cobre a onda e a altura da mira. */
   function show(view) {
+    horizon.visible = !!view.first;
+    if (view.first) { for (const { mesh, ends } of rows) { mesh.visible = true; mesh.geometry.setDrawRange(0, ends[ends.length - 1]); } return; }
     const hw = view.size / 2 * view.aspect, hd = view.size / 2 / Math.sin(view.el), c = Math.abs(Math.cos(view.az)), s = Math.abs(Math.sin(view.az));
     // Com a mira acima do mar, a tela alcança um ponto mais adiante.
     const slip = Math.abs(view.y) / Math.tan(view.el) + 3, hx = hw * c + hd * s + slip, hz = hw * s + hd * c + slip;

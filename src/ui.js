@@ -6,9 +6,33 @@ const $ = s => document.querySelector(s);
 const press = (el, on) => { const v = String(on); if (el.getAttribute('aria-pressed') !== v) el.setAttribute('aria-pressed', v); };
 export const write = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
-export function createUI(sim, view) {
+/** Barra de horário. hour começa em start; o dia inteiro passa em DAY segundos, se nada estiver segurando a barra. */
+const DAY = 360;
+export function createTime(start, playing = true) {
+  const bar = $('#hora'), play = $('#passar'), label = $('#relogio');
+  let held = false, shown = -1;
+  const time = { hour: start, playing, update(dt) {
+    if (time.playing && !held) time.hour = (time.hour + dt * 24 / DAY) % 24;
+    const minute = Math.floor(time.hour * 60);
+    if (minute === shown) return;
+    shown = minute;
+    if (!held) bar.value = time.hour;
+    const text = `${Math.floor(minute / 60)}h${String(minute % 60).padStart(2, '0')}`;
+    write(label, text);
+    bar.setAttribute('aria-valuetext', text);
+  } };
+  bar.value = start;
+  press(play, playing);
+  play.onclick = () => { time.playing = !time.playing; press(play, time.playing); };
+  bar.oninput = () => { time.hour = +bar.value; };
+  bar.onpointerdown = () => { held = true; };
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { held = false; });
+  return time;
+}
+
+export function createUI(sim, view, ride) {
   let sel = 0, lastStatus = '';
-  const tabs = $('#trens'), cargo = $('#cargas'), go = $('#partir'), speed = $('#vel'), follow = $('#seguir'), auto = $('#auto'), status = $('#estado');
+  const tabs = $('#trens'), cargo = $('#cargas'), go = $('#partir'), speed = $('#vel'), follow = $('#seguir'), auto = $('#auto'), status = $('#estado'), cabin = $('#cabine');
 
   sim.trains.forEach((t, i) => {
     const b = document.createElement('button');
@@ -33,7 +57,15 @@ export function createUI(sim, view) {
     press(follow, view.follow >= 0);
     auto.checked = sim.auto;
   }
-  function select(i) { sel = i; if (view.follow >= 0) view.follow = i; refresh(); }
+  function select(i) { sel = i; if (ride.on) ride.enter(i); if (view.follow >= 0) view.follow = i; refresh(); }
+  /** Entra na cabine do trem escolhido, ou sai e continua seguindo o trem de fora. */
+  function setCabin(on) {
+    if (on) ride.enter(sel); else ride.leave();
+    write(cabin, on ? 'Sair da cabine' : 'Entrar na cabine');
+    setFollow(true);
+  }
+  cabin.onclick = () => setCabin(!ride.on);
+  $('#lado').onclick = () => ride.swap();
   function setFollow(on) {
     view.follow = on ? sel : -1;
     if (on && view.tSize > 60) view.tSize = 38;
@@ -55,7 +87,9 @@ export function createUI(sim, view) {
     const n = Number(e.key);
     if (n >= 1 && n <= sim.trains.length) { select(n - 1); setFollow(true); }
     else if (e.code === 'Space' && !e.target.closest('button,input')) { e.preventDefault(); toggleGo(); }
-    else if (e.code === 'KeyF') setFollow(view.follow < 0);
+    else if (e.code === 'KeyC') setCabin(!ride.on);
+    else if (e.code === 'Escape' && ride.on) setCabin(false);
+    else if (e.code === 'KeyF' && !ride.on) setFollow(view.follow < 0);
   });
 
   let toastTimer = 0;

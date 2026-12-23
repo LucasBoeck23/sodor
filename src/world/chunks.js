@@ -41,7 +41,7 @@ export function createChunks({ bags, trees, ground, pool, world, repeat = 1, bud
 
   const loaded = new Map(), flying = new Set(), arrived = [], shown = new Map();
   const stats = { bytes: 0, built: 0, dropped: 0, get loaded() { return loaded.size; }, get flying() { return flying.size; } };
-  let need = [], rest = [], swap = null, fresh = null, stale = false, still = 0, model = 0, warmed = false, opened = false, tick = 0, sx = NaN, sz = 0, ss = 0, sa = 0, se = 0, rs = 0, rx = 0, rz = 0;
+  let need = [], rest = [], swap = null, fresh = null, stale = false, still = 0, model = 0, warmed = false, opened = false, tick = 0, sx = NaN, sz = 0, ss = 0, sa = 0, se = 0, first = false, rs = 0, rx = 0, rz = 0;
 
   const wrap = (v, n) => ((v % n) + n) % n;
   /** Blocos do mapa que formam o bloco i, j de um nível que junta n x n. */
@@ -201,6 +201,17 @@ export function createChunks({ bags, trees, ground, pool, world, repeat = 1, bud
     request();
   }
 
+  /** Da cabine se vê até o horizonte: a ilha toda, e cada bloco com o detalhe que a distância pede. */
+  function around() {
+    need = [];
+    for (let j = 0; j < ROWS * repeat; j++) for (let i = 0; i < COLS * repeat; i++) {
+      const dx = Math.abs((i + 0.5) * CW - W / 2 - sx) - CW / 2, dz = Math.abs((j + 0.5) * CD - H / 2 - sz) - CD / 2, d = Math.hypot(Math.max(0, dx), Math.max(0, dz));
+      const close = LEVELS.findIndex(l => l.span === 1 && d * 1.25 <= l.upTo), lod = close < 0 || close > 2 ? BASE : close;
+      need.push({ id: `${i},${j},${lod}`, i, j, lod, d });
+    }
+    need.sort((a, b) => a.d - b.d);
+  }
+
   return {
     stats,
     get ready() { return need.length > 0 && need.every(n => loaded.has(n.id)); },
@@ -224,9 +235,10 @@ export function createChunks({ bags, trees, ground, pool, world, repeat = 1, bud
       if (stale && !swap && (still > 6 || dt === Infinity)) { stale = false; onChange(); }
       // Modelos de árvore que ainda vão ser usados, um por quadro.
       if (opened && model < MODELS) prepareModel(model++);
-      if (Math.abs(view.x - sx) < 3 && Math.abs(view.z - sz) < 3 && Math.abs(view.size / ss - 1) < 0.04 && Math.abs(view.az - sa) < 0.05 && Math.abs(view.el - se) < 0.05) return;
-      sx = view.x; sz = view.z; ss = view.size; sa = view.az; se = view.el;
+      if (view.first === first && Math.abs(view.x - sx) < 3 && Math.abs(view.z - sz) < 3 && Math.abs(view.size / ss - 1) < 0.04 && Math.abs(view.az - sa) < 0.05 && Math.abs(view.el - se) < 0.05) return;
+      sx = view.x; sz = view.z; ss = view.size; sa = view.az; se = view.el; first = view.first;
       tick++;
+      if (first) { around(); refresh(); return; }
       const lod = LEVELS.findIndex(l => ss <= l.upTo), hw = ss / 2 * view.aspect, tall = 28; // altura da montanha: aparece antes do pé
       const hd = ss / 2 / Math.sin(se) + tall / Math.tan(se), c = Math.abs(Math.cos(sa)), s = Math.abs(Math.sin(sa)), margin = 14;
       const hx = hw * c + hd * s + margin, hz = hw * s + hd * c + margin, n = LEVELS[lod].span, w = CW * n, d = CD * n, clamp = (v, many) => Math.max(0, Math.min(many / n * repeat - 1, v));

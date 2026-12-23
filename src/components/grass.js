@@ -5,6 +5,7 @@
 // Ao afastar, metade das fileiras encolhe até sumir antes de o espaçamento dobrar, e as que ficam não mudam de lugar
 // nem de largura. No limite, a planta toma a cor do chão enquanto encolhe. Assim nada aparece ou some de repente.
 import * as T from '../../vendor/three.min.js';
+import { receiveLight } from '../engine/daylight.js';
 
 export const GRASS = { altura: 0.46, largura: 0.075, vento: 0.5, variacao: 0.6, manchas: 0.6, brilho: 0.45 };
 export const FLOWERS = { quantidade: 0.5, tamanho: 0.095, altura: 0.44 };
@@ -19,6 +20,7 @@ function createCarpet(field, geometry, { count, base, limits, lod, attributes, b
   const u = {
     uSurf: { value: field.surface }, uTint: { value: field.tint }, uCell: { value: 1 }, uFine: { value: 0 }, uOrigin: { value: new T.Vector2() },
     uStep: { value: 1 }, uFade: { value: 1 }, uTime: { value: 0 }, uA: { value: new T.Vector4() }, uB: { value: new T.Vector4() },
+    uRim: { value: new T.Vector3() }, // vista da cabine: centro e raio onde as plantas terminam, encolhendo
   };
   // O tapete é um quadrado que serve para qualquer giro da câmera, então metade cairia fora da tela.
   // Ele é cortado em ladrilhos, e só entram na conta os que aparecem e têm onde nascer planta.
@@ -27,11 +29,12 @@ function createCarpet(field, geometry, { count, base, limits, lod, attributes, b
   const material = new T.MeshLambertMaterial({ side: T.DoubleSide });
   material.customProgramCacheKey = () => body;
   material.onBeforeCompile = s => {
+    receiveLight(s);
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       ${attributes}
       uniform highp sampler2D uSurf; uniform sampler2D uTint;
-      uniform float uCell, uFine, uStep, uFade, uTime; uniform vec2 uOrigin, uTiles[${SIDE * SIDE}]; uniform vec4 uA, uB;
+      uniform float uCell, uFine, uStep, uFade, uTime; uniform vec2 uOrigin, uTiles[${SIDE * SIDE}]; uniform vec4 uA, uB; uniform vec3 uRim;
       varying vec3 vPlant;
       uint mixBits(uint h) { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; return h ^ (h >> 16); }
       float patches(vec2 p) { return .5 + .25 * sin(p.x * .21 + 2.1 * sin(p.y * .13)) + .25 * sin(p.y * .27 + 1.7 * sin(p.x * .17 + 1.)); }
@@ -59,6 +62,7 @@ function createCarpet(field, geometry, { count, base, limits, lod, attributes, b
       .replace('#include <begin_vertex>', `
         bool keep = (cell.x & 1) == 0 && (cell.y & 1) == 0;
         float size = (keep ? 1. : 1. - uFine) * uFade * step(rnd.z, gr.w) * smoothstep(0., .5, gr.w);
+        if (uRim.z > 0.) size *= smoothstep(uRim.z, uRim.z * .7, distance(at, uRim.xy));
         vec3 base = texture2D(uTint, (at + vec2(${field.nx / 2}, ${field.nz / 2})) / vec2(${field.nx}., ${field.nz}.)).rgb;
         base *= base;
         vec3 transformed;
@@ -73,6 +77,24 @@ function createCarpet(field, geometry, { count, base, limits, lod, attributes, b
   object.frustumCulled = false;
   object.receiveShadow = true;
   object.renderOrder = 1;
+  /** Da cabine: o tapete fica à frente de quem olha, com espaçamento fixo. */
+  function inside(view, t) {
+    const cell = base * 2, half = count * cell / 2, l = Math.hypot(view.forward.x, view.forward.z) || 1, fx = view.forward.x / l, fz = view.forward.z / l;
+    const x = view.x + fx * half * 0.8, z = view.z + fz * half * 0.8, wide = Math.tan(view.fov / 114.6) * view.aspect + 0.25 + Math.abs(view.forward.y), span = TILE * cell, reach = span * 0.71 + 1;
+    u.uStep.value = 2; u.uCell.value = cell; u.uFine.value = 0; u.uFade.value = 1; u.uTime.value = t;
+    u.uOrigin.value.set(Math.floor(x / cell) - count / 2, Math.floor(z / cell) - count / 2);
+    u.uRim.value.set(x, z, half - span * 0.1 - 1);
+    geometry.setDrawRange(0, lod.split);
+    let shown = 0;
+    for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) {
+      const cx = (u.uOrigin.value.x + i * TILE + TILE / 2) * cell, cz = (u.uOrigin.value.y + j * TILE + TILE / 2) * cell, dx = cx - view.x, dz = cz - view.z, ahead = dx * fx + dz * fz;
+      if (ahead < -reach || Math.abs(dx * fz - dz * fx) > Math.max(0, ahead + reach) * wide + reach || !fertile(cx, cz, span / 2 + 1 + cell * 2)) continue;
+      tiles[shown * 2] = i * TILE; tiles[shown * 2 + 1] = j * TILE; shown++;
+    }
+    geometry.instanceCount = shown * TILE * TILE;
+    object.visible = shown > 0;
+    set(u.uA.value, u.uB.value);
+  }
   return {
     object,
     /** view: câmera de engine/camera.js */
@@ -80,6 +102,8 @@ function createCarpet(field, geometry, { count, base, limits, lod, attributes, b
       const fade = Math.min(1, Math.max(0, (limits.far - view.size) / (limits.far - limits.near)));
       object.visible = fade > 0;
       if (!object.visible) return;
+      if (view.first) { inside(view, t); return; }
+      u.uRim.value.z = 0;
       const c = view.cam, cover = Math.hypot(c.right - c.left, view.size / Math.sin(view.el)) * 1.1 + 8;
       const level = Math.max(0, Math.log2(cover / count / base)), k = Math.ceil(level), step = 2 ** k, cell = base * step;
       const far = view.size > lod.at;

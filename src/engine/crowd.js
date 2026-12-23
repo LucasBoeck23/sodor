@@ -14,6 +14,7 @@ function twinOf(material, receives) {
   if (!twins.has(key)) {
     const m = material.clone();
     m.onBeforeCompile = material.onBeforeCompile;
+    if (material.uniforms) m.uniforms = material.uniforms; // a cópia teria valores próprios, parados no tempo
     twins.set(key, m);
   }
   return twins.get(key);
@@ -67,8 +68,12 @@ export function createCrowd(scene) {
         const b = batchOf(m), e = m.matrixWorld.elements;
         if (b.radius <= view.size * 0.0012) continue; // menos de um pixel
         at.set(e[12] - view.x, e[13] - view.y, e[14] - view.z);
+        if (view.first) { // de dentro da cabine: tudo o que está por perto, em volta toda
+          if (at.lengthSq() > 40000 || at.lengthSq() > (b.radius * 900) ** 2) continue;
+        } else {
         const reach = b.radius * Math.max(1, Math.hypot(e[0], e[1], e[2]));
         if (Math.abs(at.x * ca - at.z * sa) > wide + reach || Math.abs(at.y * ce - (at.x * sa + at.z * ca) * se) > high + reach) continue;
+        }
         if (!b.mesh || b.n === b.mesh.instanceMatrix.count) grow(b);
         const out = b.mesh.instanceMatrix.array, o = b.n++ * 16;
         for (let k = 0; k < 16; k++) if (out[o + k] !== Math.fround(e[k])) { out[o + k] = e[k]; b.changed = true; }

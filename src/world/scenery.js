@@ -6,6 +6,7 @@ import { person, sheep } from '../components/figures.js';
 import { part } from '../components/train-parts.js';
 import { SKIN } from '../engine/skins.js';
 import { rock, reeds, lilies, crop, haystack, well, lamp, cart } from '../components/props.js';
+import { createBeacon } from '../components/lights.js';
 import { createBoat } from '../components/boat.js';
 import { crate, barrel, lattice, hook } from '../components/furniture.js';
 import { STATIONS, BOARD, SIZE, PLACES } from '../core/map.js';
@@ -121,8 +122,8 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
     for (const x of [x0 - 8, x0 + 8]) { // guindastes
       bag.at(x, 1.9, z0 + 0.5, 0.2).box(2.3, 0.3, 2.3, 0x8f8877, 0, 0.15, 0).cyl(0.62, 0.8, 0.5, 16, 0x3b3f45, 0, 0.5, 0).cyl(0.42, 0.5, 1.6, 14, 0x3b3f45, 0, 1.4, 0).cyl(0.85, 0.85, 0.16, 18, 0x26262b, 0, 2.2, 0);
       bag.box(1.8, 1.7, 2.2, 0xc2473a, 0, 3.12, -0.3).box(1.86, 0.1, 2.26, 0xf4ead0, 0, 2.6, -0.3).box(2.1, 0.12, 2.5, 0x55606b, 0, 4.02, -0.3).box(1.5, 0.9, 0.7, 0x4a4b50, 0, 2.9, -1.6);
-      bag.box(1.3, 0.7, 0.05, 0xf4ead0, 0, 3.4, 0.81).skin(SKIN.vidro).box(1.16, 0.58, 0.08, 0x4f6f7d, 0, 3.4, 0.81).skin().box(0.06, 0.6, 0.1, 0xf4ead0, 0, 3.4, 0.81);
-      for (const s of [-1, 1]) bag.box(0.05, 0.7, 0.8, 0xf4ead0, s * 0.9, 3.4, 0.05).skin(SKIN.vidro).box(0.08, 0.58, 0.66, 0x4f6f7d, s * 0.9, 3.4, 0.05).skin();
+      bag.box(1.3, 0.7, 0.05, 0xf4ead0, 0, 3.4, 0.81).skin(SKIN.vitrine).box(1.16, 0.58, 0.08, 0x4f6f7d, 0, 3.4, 0.81).skin().box(0.06, 0.6, 0.1, 0xf4ead0, 0, 3.4, 0.81);
+      for (const s of [-1, 1]) bag.box(0.05, 0.7, 0.8, 0xf4ead0, s * 0.9, 3.4, 0.05).skin(SKIN.vitrine).box(0.08, 0.58, 0.66, 0x4f6f7d, s * 0.9, 3.4, 0.05).skin();
       const reach = 12, up = 0.62, tip = [3.0 + Math.sin(up) * reach, 0.7 + Math.cos(up) * reach]; // ponta da lança: altura e alcance
       lattice(bag.tilted(0, 3.0, 0.7, -up), reach, 0.42, 0xd9a13a);
       bag.at(x, 1.9, z0 + 0.5, 0.2).cyl(0.24, 0.24, 0.16, 14, 0x3b3f45, 0, tip[0], tip[1], 0, 0, P2);
@@ -142,9 +143,9 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
       for (const q of [-2.2, 2.2]) { // portões de correr, com travessas
         bag.box(2.5, 2.7, 0.08, 0xf4ead0, q, 1.4, 2.31).skin(SKIN.tabua).box(2.2, 2.4, 0.14, 0x3d6b62, q, 1.3, 2.33).skin();
         for (const y of [0.3, 1.3, 2.35]) bag.box(2.2, 0.13, 0.2, 0x2f554e, q, y, 2.33);
-        bag.box(2.9, 0.08, 0.2, 0x3a3a3e, q, 2.72, 2.36).box(1.0, 0.6, 0.1, 0xf4ead0, q, 3.15, 2.3).skin(SKIN.vidro).box(0.86, 0.46, 0.14, 0x4f6f7d, q, 3.15, 2.3).skin();
+        bag.box(2.9, 0.08, 0.2, 0x3a3a3e, q, 2.72, 2.36).box(1.0, 0.6, 0.1, 0xf4ead0, q, 3.15, 2.3).skin(SKIN.vitrine).box(0.86, 0.46, 0.14, 0x4f6f7d, q, 3.15, 2.3).skin();
       }
-      bag.box(9.9, 0.1, 0.16, 0xf4ead0, 0, 3.62, 2.72).box(0.12, 0.6, 0.12, 0x26302e, 0, 2.9, 2.45).cyl(0.1, 0.26, 0.2, 12, 0x26302e, 0, 3.05, 2.75).ball(0.1, 0xffe7a0, 0, 2.93, 2.75, 1);
+      bag.box(9.9, 0.1, 0.16, 0xf4ead0, 0, 3.62, 2.72).box(0.12, 0.6, 0.12, 0x26302e, 0, 2.9, 2.45).cyl(0.1, 0.26, 0.2, 12, 0x26302e, 0, 3.05, 2.75).skin(SKIN.lampada).ball(0.1, 0xffe7a0, 0, 2.93, 2.75, 1).skin();
       claim(x, z, 5.5);
     }
   }
@@ -153,6 +154,9 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
   for (const [x, z] of PLACES.lighthouses) {
     const y = Math.max(1, Y(x, z));
     lighthouse(bag.at(x, y - 0.6, z));
+    const beacon = createBeacon();
+    beacon.object.position.set(x, y + 12.3, z); beacon.object.rotation.y = x;
+    scene.add(beacon.object); movers.push(beacon.update);
     claim(x, z, 5);
   }
 
@@ -244,6 +248,18 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
     plant(high ? (q < 0.85 ? 'pinheiro' : 'arbusto') : rd < 14 && q < 0.45 ? 'salgueiro' : q > 0.8 ? 'arbusto' : q < 0.045 ? 'ipe'
       : grove < 0.33 ? (q < 0.6 ? 'pinheiro' : 'cipreste') : grove > 0.68 ? (q < 0.65 ? 'betula' : 'carvalho') : q < 0.12 ? 'macieira' : q < 0.2 ? 'cipreste' : 'carvalho', x, y, z);
   }
+  // Postes ao longo das ruas, um de cada lado. Vêm por último e sem sorteio: nada mais no mapa muda de lugar.
+  for (const p of roads) {
+    let walked = 5, side = 1;
+    for (let i = 1; i < p.length; i++) {
+      const [x0, z0] = p[i - 1], [x1, z1] = p[i], l = Math.hypot(x1 - x0, z1 - z0) || 1;
+      if ((walked += l) < 11) continue;
+      const x = x1 - (z1 - z0) / l * 2.1 * side, z = z1 + (x1 - x0) / l * 2.1 * side, near = busy.some(b => Math.hypot(b[0] - x, b[1] - z) < Math.min(b[2], 2.7) + 0.2);
+      if (near || Y(x, z) < 1.15 || terrain.trackDist(x, z) < 3.4 || terrain.roadDist(x, z) < 1.7 || riverDist(x, z) < 6 || Object.values(trees).some(list => list.some(t => Math.hypot(t[0] - x, t[2] - z) < 1.3))) { walked = 9; side = -side; continue; }
+      lamp(bag.at(x, Y(x, z), z, Math.atan2(x1 - x0, z1 - z0)));
+      walked = 0; side = -side;
+    }
+  }
   for (let i = 0; i < PLACES.rocks; i++) { // pedras na encosta e na praia
     const x = (r() - 0.5) * (SIZE.w - 24), z = (r() - 0.5) * (SIZE.h - 22), y = Y(x, z);
     if (y < 0.1 || terrain.trackDist(x, z) < 4.5 || (y > 1.1 && y < 7) || y > 17 || busy.some(b => Math.hypot(b[0] - x, b[1] - z) < b[2] + 0.5)) continue;
@@ -254,6 +270,7 @@ export function buildScenery(sim, terrain, { bag, world, live, add = part }) {
   room(around);
   const far = around.mesh(matte);
   far.renderOrder = 4; // por último: o mar e a ilha já taparam quase todo o assoalho
+  far.name = 'quarto';
   world.add(far);
   busy.length = 0; // só servia para achar lugar vago
   return { trees, update(dt, t) { for (let i = 0; i < movers.length; i++) movers[i](dt, t); } };

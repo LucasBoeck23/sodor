@@ -3,9 +3,11 @@
 // A cena tem dois grupos. "world" é o que nunca se mexe; "live" é o que anda.
 // REGRA DE OURO: o palco não atualiza ninguém. Quem muda chama updateMatrixWorld(true) no próprio objeto,
 // e só quando muda. Peça parada custa zero conta.
-// A sombra do world fica guardada e só é refeita quando a câmera sai da área coberta ou um bloco muda.
+// A sombra do world fica guardada e só é refeita quando a câmera sai da área coberta, um bloco muda ou o sol anda
+// o bastante para a sombra mudar de pixel (engine/daylight.js diz onde ele está).
 // A cada quadro, copia-se essa sombra pronta e desenha-se por cima só a do live.
 import * as T from '../../vendor/three.min.js';
+import { daylight } from './daylight.js';
 
 // As cores já saem prontas para a tela (ACES + sRGB) de cada material. Assim a imagem intermediária cabe em
 // 8 bits por canal, e a suavização de bordas é um passe só, no fim.
@@ -22,7 +24,8 @@ T.ShaderChunk.shadowmap_pars_fragment = T.ShaderChunk.shadowmap_pars_fragment.re
   `$1
     vec3 at = shadowCoord.xyz / shadowCoord.w;
     if (at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1. || at.z > 1.) return 1.;
-    return mix(1., texture(shadowMap, vec3(at.xy, at.z + shadowBias)), shadowIntensity);
+    vec2 rim = min(at.xy, 1. - at.xy); // some aos poucos na beira do mapa: da cabine se vê além dele
+    return mix(1., texture(shadowMap, vec3(at.xy, at.z + shadowBias)), shadowIntensity * smoothstep(0., .06, min(rim.x, rim.y)));
   }
   float getShadowSlow( sampler2DShadow shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {`);
 
@@ -45,7 +48,7 @@ const FXAA = `
   }`;
 const MAX_PIXELS = 1920 * 1080, MIN_SCALE = 0.85; // abaixo disso a imagem piora muito e o ganho é pequeno: o peso maior está nas formas, não nos pixels
 
-const SUN = new T.Vector3(-0.55, 0.95, 0.32).normalize(), MAP = 1536, SPARE = 1.3;
+const MAP = 1536, SPARE = 1.3;
 
 /** reach: maior distância do centro da câmera em que ainda há sombra. */
 export function createStage(canvas, background = 0x4a3527, reach = 190) {
@@ -55,14 +58,15 @@ export function createStage(canvas, background = 0x4a3527, reach = 190) {
   renderer.autoClear = true;
 
   const scene = new T.Scene(), world = new T.Group(), live = new T.Group();
-  scene.background = new T.Color(background).convertLinearToSRGB(); // já no espaço da tela
-  scene.add(new T.HemisphereLight(0xfff3dc, 0x7d6a52, 1.75), world, live);
+  const back = new T.Color(background).convertLinearToSRGB(), ambient = new T.HemisphereLight(); // fundo já no espaço da tela
+  scene.background = back.clone();
+  scene.add(ambient, world, live);
   for (const group of [world, live]) {
     group.updateMatrixWorld = () => {};
     group.add = (...objects) => { T.Group.prototype.add.apply(group, objects); for (const o of objects) o.updateMatrixWorld(true); return group; };
   }
 
-  const sun = new T.DirectionalLight(0xffe2b0, 3.1);
+  const sun = new T.DirectionalLight();
   sun.castShadow = true;
   sun.shadow.mapSize.set(MAP, MAP);
   sun.shadow.bias = -0.0006;
@@ -142,13 +146,21 @@ export function createStage(canvas, background = 0x4a3527, reach = 190) {
     markLive();
   };
 
-  const right = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), SUN).normalize(), up = new T.Vector3().crossVectors(SUN, right), center = new T.Vector3();
+  function updateLight() {
+    sun.color.copy(daylight.light); sun.intensity = daylight.power;
+    ambient.color.copy(daylight.sky); ambient.groundColor.copy(daylight.ground); ambient.intensity = daylight.ambient;
+    scene.background.copy(back).multiplyScalar(daylight.back);
+  }
+  const SUN = new T.Vector3(), right = new T.Vector3(), up = new T.Vector3(), center = new T.Vector3();
   let extent = 0, ca = Infinity, cb = Infinity;
   function updateShadow(view) {
-    const want = Math.min(reach, Math.max(18, view.size * 1.15));
-    center.set(view.x, view.y, view.z);
+    const want = Math.min(reach, view.first ? 62 : Math.max(18, view.size * 1.15)), { x, y, z } = view.focus ?? view;
+    center.set(x, y, z);
+    // Sol parado para a sombra: um passo é o giro que desloca cerca de um pixel a sombra de uma casa.
+    const moved = SUN.angleTo(daylight.sun) > Math.min(0.02, Math.max(0.003, extent * 2 / MAP / 8));
+    if (moved) { SUN.copy(daylight.sun); right.set(0, 1, 0).cross(SUN).normalize(); up.crossVectors(SUN, right); }
     const a = center.dot(right), b = center.dot(up);
-    if (want <= extent && want > extent * 0.5 && Math.max(Math.abs(a - ca), Math.abs(b - cb)) <= extent - want) return;
+    if (!moved && want <= extent && want > extent * 0.5 && Math.max(Math.abs(a - ca), Math.abs(b - cb)) <= extent - want) return;
     extent = want * SPARE;
     ca = a; cb = b;
     const c = sun.shadow.camera;
@@ -227,6 +239,7 @@ export function createStage(canvas, background = 0x4a3527, reach = 190) {
   };
 
   function render(view, raw, adaptive = true) {
+    updateLight();
     updateShadow(view);
     cullTiny(view);
     renderer.setRenderTarget(target);

@@ -14,7 +14,7 @@ button[aria-pressed=true] { background: var(--tinta); border-color: var(--tinta)
 #trens i { font: 700 13px/24px Georgia, serif; width: 24px; height: 24px; border-radius: 50%; color: #fff; text-align: center; text-shadow: 0 1px 2px #0009; }
 #estado { margin: 9px 2px; min-height: 1.4em; }
 .linha { margin-top: 9px; gap: 10px; }
-.linha label { display: flex; gap: 8px; align-items: center; flex: 1; }
+.linha label { min-width: 0; display: flex; gap: 8px; align-items: center; flex: 1; }
 #vel { flex: 1; min-width: 0; accent-color: var(--verm); }
 #auto { accent-color: var(--verm); }
 #cargas { flex-wrap: wrap; }
@@ -26,11 +26,19 @@ button[aria-pressed=true] { background: var(--tinta); border-color: var(--tinta)
 #camera select { font: inherit; padding: 0 10px; border: 0; border-radius: 8px; box-shadow: 0 3px 10px #0004; }
 #camera button { box-shadow: 0 3px 10px #0004; }
 #ajuda { position: fixed; right: 16px; top: 12px; margin: 0; padding: 8px 12px; background: #33291fcc; color: var(--papel); border-radius: 8px; font-size: 14px; }
-#aviso { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 8px; background: var(--tinta); color: var(--papel); opacity: 0; transition: opacity .2s; pointer-events: none; }
+#aviso { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 8px; background: var(--tinta); color: var(--papel); opacity: 0; transition: opacity .2s; pointer-events: none; }
 #aviso.on { opacity: 1; }
 #carregando { position: fixed; inset: 0; display: grid; place-items: center; background: #4a3527; color: var(--papel); font: 24px Georgia, serif; transition: opacity .5s; pointer-events: none; }
 .pronto #carregando { opacity: 0; }
 @media (max-width: 760px) { #ajuda { display: none; } #camera { bottom: auto; top: 16px; } }
+
+/* Vista de dentro da cabine: fica só o que serve para conduzir */
+#cabine { flex: none; font-weight: 600; }
+#dica { margin: 0; font-size: 13px; }
+body:not(.cabine) :is(#lado, #dica) { display: none; }
+.cabine #painel { left: auto; right: 16px; }
+#lado { white-space: nowrap; }
+.cabine :is(#camera, #ajuda, #estado, #carga, #desvios, #seguir) { display: none; }
 
 /* Oficina */
 #itens { position: fixed; left: 16px; top: 16px; max-height: calc(100vh - 32px); overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 10px; background: var(--papel); border-radius: 12px; }
@@ -38,6 +46,8 @@ button[aria-pressed=true] { background: var(--tinta); border-color: var(--tinta)
 #bancada { position: fixed; right: 16px; top: 16px; width: 290px; display: grid; gap: 10px; }
 #ajustes:not(:empty) { display: grid; gap: 8px; padding: 12px 14px; background: var(--papel); border-radius: 12px; }
 #ajustes label { display: grid; grid-template-columns: 78px 1fr 44px; gap: 8px; align-items: center; }
+#luz { display: grid; grid-template-columns: 78px 1fr; gap: 8px; align-items: center; padding: 10px 14px; background: var(--papel); border-radius: 12px; }
+#luz input { min-width: 0; accent-color: var(--verm); }
 #ajustes input { min-width: 0; accent-color: var(--verm); }
 #ajustes output { text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -48,5 +58,15 @@ button[aria-pressed=true] { background: var(--tinta); border-color: var(--tinta)
 #fps button { color: var(--tinta); padding: 4px 9px; }
 #fps button[aria-pressed=true] { background: #e0a526; border-color: #e0a526; color: var(--tinta); }
 
+/* Hora do dia: a barra mostra a cor do céu de cada período */
+#tempo { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; padding: 8px 14px 8px 8px; background: var(--papel); border-radius: 12px; box-shadow: 0 3px 14px #0005; }
+#tempo output { font: 700 17px Georgia, serif; min-width: 50px; text-align: right; font-variant-numeric: tabular-nums; }
+#passar[aria-pressed=true] { background: #e0a526; border-color: #e0a526; color: var(--tinta); }
+#hora { appearance: none; width: 270px; height: 14px; margin: 0; border-radius: 7px; cursor: pointer; border: 1px solid #0003; background: linear-gradient(90deg, #1c2748 0 19%, #d98a6a 26%, #a9d3e6 34% 62%, #f0a552 71%, #a5587a 75%, #1c2748 82%); }
+#hora::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #ffe9a8; border: 3px solid var(--tinta); }
+#hora::-moz-range-thumb { width: 17px; height: 17px; border-radius: 50%; background: #ffe9a8; border: 3px solid var(--tinta); }
+@media (max-width: 1400px) { #tempo { top: 62px; } #aviso { top: 122px; } }
+@media (max-width: 760px) { #tempo { left: 16px; right: 16px; transform: none; } #hora { flex: 1; width: 0; } }
+
 /* Cada painel é isolado: mudar um texto não recalcula o resto da página. */
-#painel, #fps, #aviso, #camera, #ajuda, #itens, #bancada { contain: layout style; }
+#painel, #fps, #tempo, #aviso, #camera, #ajuda, #itens, #bancada { contain: layout style; }

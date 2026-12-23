@@ -65,7 +65,7 @@ export function well(bag) {
 }
 export function lamp(bag) {
   bag.cyl(0.11, 0.16, 0.4, 8, 0x26302e, 0, 0.2, 0).cyl(0.045, 0.07, 2.5, 6, 0x26302e, 0, 1.5, 0).box(0.5, 0.05, 0.05, 0x26302e, 0, 2.45, 0);
-  bag.cyl(0.19, 0.12, 0.4, 6, 0xffe7a0, 0, 2.95, 0).cyl(0.03, 0.25, 0.2, 6, 0x26302e, 0, 3.25, 0);
+  bag.skin(SKIN.lampada).cyl(0.19, 0.12, 0.4, 6, 0xffe7a0, 0, 2.95, 0).skin().cyl(0.03, 0.25, 0.2, 6, 0x26302e, 0, 3.25, 0);
 }
 export function cart(bag) {
   bag.skin(SKIN.tabua).box(1.3, 0.12, 2, 0x8d6b4a, 0, 0.75, 0).box(0.08, 0.5, 2, 0x7a573b, 0.65, 1, 0).box(0.08, 0.5, 2, 0x7a573b, -0.65, 1, 0).box(1.3, 0.5, 0.08, 0x7a573b, 0, 1, -1).skin();

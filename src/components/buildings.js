@@ -13,7 +13,7 @@ export function church(bag) {
   for (const s of [-1, 1]) for (const q of [-1, 1]) bag.box(0.36, 7.9, 0.36, 0xe0d6c0, s * 1.4, 3.9, 5 + q * 1.4).cyl(0.02, 0.26, 0.9, 4, 0x4a5560, s * 1.4, 8.3, 5 + q * 1.4, 0, Math.PI / 4);
   for (const [x, z] of [[0, 6.48], [1.48, 5], [-1.48, 5]]) bag.box(x ? 0.1 : 0.8, 1.3, x ? 0.8 : 0.1, 0x3b342b, x, 6.3, z).cyl(0.5, 0.5, 0.1, 16, 0xf7f1e2, x * 1.01, 4.7, z + (x ? 0 : 0.02), x ? 0 : P2, 0, x ? P2 : 0);
   bag.skin(SKIN.pedra).box(2.9, 7.6, 2.9, 0xcabfa8, 0, 3.8, 5).skin(SKIN.telha).cyl(0.04, 2.25, 4.6, 4, 0x4a5560, 0, 9.9, 5, 0, Math.PI / 4).skin().ball(0.2, 0xe0b04a, 0, 12.3, 5, 1);
-  for (const s of [-1, 1]) for (const zz of [-2.65, -0.6, 1.4]) bag.box(0.08, 2, 0.95, 0xefe6d0, s * 2.2, 2.2, zz).cyl(0.47, 0.47, 0.08, 12, 0xefe6d0, s * 2.2, 3.2, zz, 0, 0, P2).skin(SKIN.vidro).box(0.1, 1.9, 0.7, 0x35708c, s * 2.22, 2.2, zz).skin().cyl(0.35, 0.35, 0.1, 12, 0xb8573f, s * 2.22, 3.17, zz, 0, 0, P2);
+  for (const s of [-1, 1]) for (const zz of [-2.65, -0.6, 1.4]) bag.box(0.08, 2, 0.95, 0xefe6d0, s * 2.2, 2.2, zz).cyl(0.47, 0.47, 0.08, 12, 0xefe6d0, s * 2.2, 3.2, zz, 0, 0, P2).skin(SKIN.vitrine).box(0.1, 1.9, 0.7, 0x35708c, s * 2.22, 2.2, zz).skin().cyl(0.35, 0.35, 0.1, 12, 0xb8573f, s * 2.22, 3.17, zz, 0, 0, P2);
   bag.box(1.2, 2.1, 0.12, 0x6b3f2a, 0, 1.1, 6.48);
 }
 
@@ -34,9 +34,9 @@ export function lighthouse(bag) {
   bag.skin(SKIN.torre).cyl(3.4, 4, 1.2, 20, 0x9d9484, 0, 0.4, 0).skin();
   bag.skin(SKIN.reboco).box(2.8, 2.2, 2.6, 0xf3ead6, 2.7, 1.9, 0).skin().roof(3.1, 1.2, 3.3, 0x9a3f2d, 2.7, 3, 0, P2).skin(SKIN.tabua).box(0.8, 1.6, 0.1, 0x3d6b62, 2.7, 1.7, 1.33).skin();
   for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; bag.box(0.05, 0.7, 0.05, 0x2b2b2e, Math.cos(a) * 1.5, 12.5, Math.sin(a) * 1.5); }
-  for (let i = 0; i < 4; i++) bag.box(0.12, 0.8, 0.45, 0x35505c, -1.76 + i * 0.18, 3 + i * 2.2, 0);
+  for (let i = 0; i < 4; i++) bag.skin(SKIN.vitrine).box(0.12, 0.8, 0.45, 0x35505c, -1.76 + i * 0.18, 3 + i * 2.2, 0).skin();
   for (let i = 0; i < 5; i++) bag.cyl(1.75 - i * 0.18, 1.93 - i * 0.18, 2.2, 18, i % 2 ? 0xf7f1e2 : 0xc2473a, 0, 2.1 + i * 2.2, 0);
-  bag.cyl(1.6, 1.6, 0.2, 18, 0x2b2b2e, 0, 12.1, 0).cyl(0.75, 0.75, 1.5, 12, 0xffefae, 0, 12.9, 0).cyl(0.1, 1.15, 1, 14, 0xc2473a, 0, 14.1, 0).ball(0.18, 0xe0b04a, 0, 14.7, 0, 1);
+  bag.cyl(1.6, 1.6, 0.2, 18, 0x2b2b2e, 0, 12.1, 0).skin(SKIN.lampada).cyl(0.75, 0.75, 1.5, 12, 0xffefae, 0, 12.9, 0).skin().cyl(0.1, 1.15, 1, 14, 0xc2473a, 0, 14.1, 0).ball(0.18, 0xe0b04a, 0, 14.7, 0, 1);
 }
 
 /** Moinho: o corpo vai no Bag; as pás são um componente vivo, { object, update }. */
@@ -64,7 +64,7 @@ export function castle(bag) {
   wall(-5.4, 9, 6, 0, 4.4); wall(5.4, 9, 6, 0, 4.4);
   const tower = (x, z, r, h, roof) => {
     bag.skin(SKIN.torre).cyl(r, r * 1.12, h, 18, stone, x, h / 2, z).skin().cyl(r * 1.18, r, 0.8, 14, light, x, h + 0.3, z);
-    for (let i = 0; i < 4; i++) bag.box(0.4, 1.1, 0.4, 0x3b342b, x + Math.cos(i * P2 + 0.4) * r, h * 0.62, z + Math.sin(i * P2 + 0.4) * r, 0, -(i * P2 + 0.4));
+    for (let i = 0; i < 4; i++) bag.skin(SKIN.vitrine).box(0.4, 1.1, 0.4, 0x3b342b, x + Math.cos(i * P2 + 0.4) * r, h * 0.62, z + Math.sin(i * P2 + 0.4) * r, 0, -(i * P2 + 0.4)).skin();
     if (roof) bag.skin(SKIN.telha).cyl(0.05, r * 1.3, r * 1.7, 18, slate, x, h + 0.7 + r * 0.85, z).skin();
     else for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; bag.box(0.7, 0.8, 0.7, light, x + Math.cos(a) * r, h + 1, z + Math.sin(a) * r, 0, -a); }
   };
@@ -85,7 +85,7 @@ export function roundhouse(bag) {
     for (const o of [-0.72, 0.72]) { const [x, z] = at(8, o); bag.box(0.12, 0.2, 5.2, 0xa9adb0, x, 0.55, z, 0, a); }
     let [x, z] = at(13.2, 0);
     bag.skin(SKIN.tijolo).box(4.4, 4.2, 6, i % 2 ? 0xb5694b : 0xa95f43, x, 2.2, z, 0, a).skin().roof(5, 1.5, 6.6, 0x55606b, x, 4.2, z, a);
-    [x, z] = at(10.18, 0); bag.box(2.6, 3.2, 0.12, 0x26221e, x, 1.9, z, 0, a);
+    [x, z] = at(10.18, 0); bag.box(2.6, 3.2, 0.12, 0x26221e, x, 1.9, z, 0, a); { const [lx, lz] = at(9.95, 0); bag.box(0.05, 0.05, 0.4, 0x26302e, lx, 3.95, lz, 0, a).cyl(0.06, 0.2, 0.12, 10, 0x26302e, lx, 3.85, lz).skin(SKIN.lampada).ball(0.11, 0xffe7a0, lx, 3.76, lz, 1).skin(); }
     for (const o of [-1.75, 1.75]) { const [dx, dz] = at(9.7, o); bag.box(0.12, 3.1, 1.2, 0x3d6b62, dx, 1.9, dz, 0, a); }
     [x, z] = at(14.4, 0); bag.cyl(0.35, 0.42, 1.3, 10, 0x3a3a3e, x, 5.9, z);
   }

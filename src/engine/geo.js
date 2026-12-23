@@ -152,6 +152,13 @@ export class Bag {
     return out;
   }
 
+  /** Onde há luz: [x, y, z, 'poste' ou 'janela'] de cada lâmpada e janela desenhada. */
+  lights() {
+    const out = [], o = this.ops;
+    for (let i = 0; i < o.length; i += OP) { const s = o[i + 14]; if (s === SKIN.lampada || s === SKIN.vidro || s === SKIN.vitrine) out.push([o[i + 11], o[i + 12], o[i + 13], s === SKIN.lampada ? 'poste' : 'janela']); }
+    return out;
+  }
+
   /** Solta as peças depois de split: na abertura isso são muitos MB que ninguém mais usa. */
   clear() { this.geoms = []; this.ops = []; this.lookup.clear(); }
 
@@ -229,6 +236,7 @@ export function expand({ geoms, ops }, { low = false, min = 0, thin = 0, still =
     const { pos, nor, idx } = parts[ops[i]], n = pos.length / 3;
     for (let k = 0; k < 12; k++) m[k] = ops[i + 2 + k];
     c.setHex(ops[i + 1]);
+    if (ops[i + 14] === SKIN.vidro) { const q = Math.sin(ops[i + 11] * 12.9898 + ops[i + 12] * 78.233 + ops[i + 13] * 37.719) * 43758.5453; c.b = q - Math.floor(q); } // sorteio da janela
     const r = Math.round(c.r * 255), g = Math.round(c.g * 255), b = Math.round(c.b * 255), alpha = skinByte(ops[i + 14]), ns = 127 / Math.hypot(m[0], m[1], m[2]);
     for (let k = 0; k < n; k++) {
       const a = k * 3, x = pos[a], y = pos[a + 1], z = pos[a + 2], p = (vo + k) * 3, w = (vo + k) * 4;
