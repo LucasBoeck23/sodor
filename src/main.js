@@ -75,6 +75,12 @@ function setUnlocked(on) {
   loop.setUnlocked(on);
   unlock.setAttribute('aria-pressed', on);
 }
+const limit = document.querySelector('#limite');
+function setLimited(on) { loop.limited = on; limit.setAttribute('aria-pressed', on); }
+limit.onclick = () => { setLimited(!loop.limited); try { localStorage.setItem('limite', loop.limited ? '60' : 'livre'); } catch {} };
+let savedLimit = null;
+try { savedLimit = localStorage.getItem('limite'); } catch {} // navegador com armazenamento bloqueado
+setLimited(savedLimit !== 'livre');
 unlock.onclick = () => setUnlocked(!loop.unlocked);
 window.sodor = { sim, view, stage, world, loop };
 loop.start();

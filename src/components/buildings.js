@@ -2,9 +2,9 @@
 import * as T from '../../vendor/three.min.js';
 import { Bag, matte } from '../engine/geo.js';
 import { SKIN } from '../engine/skins.js';
-import { person } from './figures.js';
 
 export { house, barn } from './houses.js';
+export { station, freightYard, sign } from './station.js';
 
 const P2 = Math.PI / 2;
 export function church(bag) {
@@ -17,47 +17,17 @@ export function church(bag) {
   bag.box(1.2, 2.1, 0.12, 0x6b3f2a, 0, 1.1, 6.48);
 }
 
-/** Estação de passageiros. Trilho em x = 0; plataforma e prédio para +x. L = comprimento. */
-export function station(bag, r, L) {
-  const side = 1;
-  bag.skin(SKIN.tijolo).box(4.2, 1.5, L, 0xb08f74, side * 3.75, 0.45, 0).skin().box(4.3, 0.12, L + 0.1, 0xd9cdb6, side * 3.75, 1.2, 0).box(0.3, 0.05, L, 0xf6f1e2, side * 1.85, 1.28, 0);
-  // Prédio e marquise
-  const bx = side * 7.4;
-  bag.skin(SKIN.reboco).box(3.4, 4.2, 13, 0xe9d3a8, bx, 2.1, 0).skin(SKIN.tijolo).box(3.5, 1.3, 13.1, 0x9c5138, bx, 0.8, 0).skin().roof(4.6, 1.9, 14, 0x7f3a2c, bx, 4.18, 0);
-  for (const a of [-1, 1]) for (const z of [-6.5, 6.5]) bag.box(0.3, 4.2, 0.3, 0xf6ecd6, bx + a * 1.62, 2.1, z);
-  for (const z of [3.2, 5.2]) bag.skin(SKIN.tijolo).box(0.6, 1.5, 0.6, 0x9c5138, bx, 6.3, z).skin().box(0.76, 0.14, 0.76, 0xd9cdb6, bx, 7.1, z);
-  bag.skin(SKIN.reboco).box(3.7, 6.2, 3.7, 0xf0dcb4, bx, 3.1, -3.2).skin(SKIN.telha).cyl(0.1, 3.1, 2.5, 4, 0x7f3a2c, bx, 7.4, -3.2, 0, Math.PI / 4).skin().cyl(0.03, 0.05, 1.2, 5, 0x2b2b2e, bx, 9.1, -3.2).ball(0.13, 0xe0b04a, bx, 9.7, -3.2, 1);
-  for (const s of [-1, 1]) bag.cyl(0.75, 0.75, 0.1, 20, 0xffffff, bx + s * 1.87, 5.1, -3.2, 0, 0, P2).box(0.14, 0.5, 0.08, 0x222222, bx + s * 1.9, 5.25, -3.2).box(0.14, 0.08, 0.4, 0x222222, bx + s * 1.9, 5.1, -3.05);
-  for (const s of [-1, 1]) for (const z of [-5.4, 0, 1.8, 3.6, 5.4]) bag.box(0.1, 1.4, 0.9, 0xfaf5e8, bx + s * 1.72, 2.5, z).skin(SKIN.vidro).box(0.12, 1.2, 0.7, 0x4f6f7d, bx + s * 1.73, 2.5, z).skin().box(0.14, 1.2, 0.06, 0xfaf5e8, bx + s * 1.73, 2.5, z).box(0.3, 0.1, 1.05, 0xfaf5e8, bx + s * 1.78, 1.8, z);
-  bag.skin(SKIN.tabua).box(3.4, 0.14, 15, 0x3d6b62, side * 4.2, 4.0, 0, 0, 0, side * 0.09).skin();
-  for (let z = -7.5; z < 7.4; z += 0.5) bag.box(0.06, 0.35, 0.26, 0xf4ead0, side * 2.52, 3.72, z);
-  for (const z of [-6.8, -2.3, 2.3, 6.8]) bag.cyl(0.08, 0.11, 2.7, 8, 0x2f554e, side * 3, 2.55, z).box(0.9, 0.08, 0.08, 0x2f554e, side * 3.2, 3.55, z, 0, 0, side * 0.6);
-  for (const z of [-L / 2 + 2, -10, 10, L / 2 - 2]) bag.cyl(0.05, 0.08, 2.6, 6, 0x2b2b2e, side * 5.4, 2.5, z).box(0.34, 0.42, 0.34, 0xffe9a8, side * 5.4, 3.9, z).cyl(0.02, 0.32, 0.22, 4, 0x2b2b2e, side * 5.4, 4.2, z);
-  for (const z of [-8.8, 8.8]) bag.box(0.5, 0.1, 1.8, 0x8a5a38, side * 5.1, 1.7, z).box(0.08, 0.5, 1.8, 0x8a5a38, side * 5.35, 1.95, z).box(0.4, 0.45, 0.1, 0x2b2b2e, side * 5.1, 1.45, z - 0.7).box(0.4, 0.45, 0.1, 0x2b2b2e, side * 5.1, 1.45, z + 0.7);
-  for (let i = 0; i < 7; i++) bag.box(0.55 + r() * 0.3, 0.4 + r() * 0.3, 0.6, [0x8a5a38, 0x5d6f4a, 0x9c4a36][i % 3], side * (4.4 + r() * 0.7), 1.5, 11.5 + i * 0.75, 0, r());
-  for (let z = -L / 2; z <= L / 2; z += 1.1) if (Math.abs(z) > 7) bag.box(0.12, 1.1, 0.16, 0xfaf5e8, side * 5.8, 1.75, z);
-  for (const z of [-L / 4 - 3.4, L / 4 + 3.4]) for (const y of [1.55, 2.05]) bag.box(0.07, 0.1, L / 2 - 7, 0xfaf5e8, side * 5.8, y, z);
-  const people = 12;
-  for (let i = 0; i < people; i++) person(bag, r, side * (2.6 + r() * 2), 1.26, (r() - 0.5) * L * 0.85);
-}
-
-/** Pátio de carga, do lado oposto (-x). */
-export function freightYard(bag, r, L) {
-  const side = -1;
-  bag.skin(SKIN.pedra).box(2.6, 1.3, L * 0.7, 0x9d907a, side * 3.1, 0.4, 0).skin(SKIN.tabua).box(2.7, 0.12, L * 0.7, 0x8a6848, side * 3.1, 1.08, 0).skin();
-  const heap = (z, c) => { for (let i = 0; i < 16; i++) bag.ball(0.3 + r() * 0.35, c, side * (3.2 + (r() - 0.5) * 1.5), 1.25 + r() * 0.5, z + (r() - 0.5) * 2.6, 0); };
-  heap(-9, 0x232328); heap(-4.5, 0x9b9890);
-  bag.cyl(0.05, 1.3, 1.1, 14, 0xe6ca86, side * 3.2, 1.65, 9);
-  for (const [n, y] of [[4, 1.35], [3, 1.72], [2, 2.08]]) for (let i = 0; i < n; i++) bag.cyl(0.21, 0.21, 3.4, 8, 0x7a5233, side * 3.2 + (i - (n - 1) / 2) * 0.44, y, 4.5, P2);
-  for (const x of [side * -1.75, side * 4.7]) for (const z of [-0.9, 0.9]) bag.box(0.2, 5.6, 0.2, 0xd9a13a, x, 2.7, z);
-  bag.box(7.2, 0.4, 0.4, 0xd9a13a, side * 1.5, 5.6, 0.9).box(7.2, 0.4, 0.4, 0xd9a13a, side * 1.5, 5.6, -0.9).box(1, 0.6, 2.2, 0x3b3f45, side * 2.8, 5.95, 0).cyl(0.03, 0.03, 1.9, 5, 0x222222, side * 2.8, 4.7, 0).box(0.3, 0.4, 0.3, 0x222222, side * 2.8, 3.7, 0);
-  for (let i = 0; i < 4; i++) person(bag, r, side * 4.1, 1.14, (r() - 0.5) * 18);
-}
-
 export function waterTower(bag) {
-  for (const i of [-0.7, 0.7]) for (const j of [-0.7, 0.7]) bag.box(0.16, 4.4, 0.16, 0x5b4634, i, 2, j);
-  bag.box(1.9, 0.14, 1.9, 0x5b4634, 0, 4.2, 0).skin(SKIN.tabua).cyl(1.05, 1.05, 1.6, 16, 0x9a6b43, 0, 5.05, 0).skin().cyl(1.08, 1.08, 0.1, 16, 0x3a3a3e, 0, 4.6, 0).cyl(1.08, 1.08, 0.1, 16, 0x3a3a3e, 0, 5.5, 0)
-  .cyl(0.05, 1.25, 0.7, 16, 0x55606b, 0, 6.2, 0).cyl(0.09, 0.09, 1.3, 8, 0x3a3a3e, -1.2, 4.35, 0, 0, 0, P2 - 0.25);
+  const WOOD = 0x5b4634, HOOP = 0x3a3a3e;
+  for (const i of [-0.7, 0.7]) for (const j of [-0.7, 0.7]) bag.box(0.17, 4.4, 0.17, WOOD, i, 2, j).box(0.34, 0.2, 0.34, 0x9d907a, i, 0.05, j);
+  for (const s of [-0.7, 0.7]) for (const [y, t] of [[1.1, 0.72], [2.9, -0.72]]) bag.box(0.08, 0.08, 2.05, WOOD, s, y, 0, t).box(2.05, 0.08, 0.08, WOOD, 0, y, s, 0, 0, t);
+  for (const y of [2, 3.9]) for (const s of [-0.7, 0.7]) bag.box(0.1, 0.12, 1.5, WOOD, s, y, 0).box(1.5, 0.12, 0.1, WOOD, 0, y, s);
+  bag.box(2.1, 0.14, 2.1, WOOD, 0, 4.2, 0).skin(SKIN.tabua).cyl(1.05, 1.05, 1.6, 20, 0x9a6b43, 0, 5.05, 0).skin();
+  for (const y of [4.4, 4.85, 5.3, 5.75]) bag.cyl(1.075, 1.075, 0.07, 20, HOOP, 0, y, 0);
+  bag.cyl(0.05, 1.28, 0.7, 20, 0x55606b, 0, 6.2, 0).cyl(1.28, 1.28, 0.05, 20, 0x3f4851, 0, 5.85, 0).ball(0.11, 0xe0b04a, 0, 6.6, 0, 1);
+  bag.cyl(0.1, 0.1, 1.3, 10, HOOP, -1.2, 4.35, 0, 0, 0, P2 - 0.25).cyl(0.13, 0.13, 0.06, 10, 0xe0b04a, -0.75, 4.47, 0, 0, 0, P2 - 0.25).cyl(0.12, 0.09, 0.5, 10, 0x6b5a45, -1.83, 3.98, 0); // bica com mangote de lona
+  for (const x of [-0.17, 0.17]) bag.box(0.05, 5.6, 0.05, HOOP, x, 3, 1.16); // escada
+  for (let y = 0.5; y < 5.8; y += 0.36) bag.box(0.34, 0.035, 0.035, HOOP, 0, y, 1.16);
 }
 
 export function lighthouse(bag) {
@@ -79,28 +49,6 @@ export function windmill(bag) {
   const sails = s.mesh(matte);
   sails.position.set(0, 5.9, 2.1);
   return { object: sails, update(dt) { sails.rotation.z -= dt * 0.7; sails.updateMatrixWorld(true); } };
-}
-
-/** Placas com o nome da estação, no sistema de coordenadas do quadro f. */
-export function sign(scene, f, o, text) {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 96;
-  const g = c.getContext('2d');
-  g.fillStyle = '#f7f1e2'; g.fillRect(0, 0, 512, 96);
-  g.strokeStyle = '#7f3a2c'; g.lineWidth = 9; g.strokeRect(8, 8, 496, 80);
-  g.fillStyle = '#2b2b2e'; g.font = '700 50px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, 256, 51);
-  const tex = new T.CanvasTexture(c);
-  tex.colorSpace = T.SRGBColorSpace;
-  tex.anisotropy = 4;
-  const mat = new T.MeshLambertMaterial({ map: tex });
-  for (const z of [-14.5, 14.5]) for (const s of [0, Math.PI]) {
-    const m = new T.Mesh(new T.PlaneGeometry(5.4, 1), mat);
-    m.position.set(f.x + f.lx * o + f.dx * z, f.y + 2.9, f.z + f.lz * o + f.dz * z);
-    m.rotation.y = f.ry + P2 + s;
-    m.translateZ(0.04);
-    scene.add(m);
-  }
 }
 
 /** Castelo em ruína parcial: muralha com quatro torres e uma torre alta. Ocupa 22 x 22. */

@@ -3,6 +3,7 @@
 //
 // A CPU só escreve um registro quando nasce uma baforada. Subir, abrir, girar e se desfazer é tudo
 // conta da placa de vídeo a partir da idade, então por quadro muda um único número: o relógio.
+// Não projeta sombra: ela não teria como se desfazer aos poucos junto com a fumaça.
 import * as T from '../../vendor/three.min.js';
 
 export const SMOKE = { tamanho: 1.15, duracao: 4.2, subida: 1.7, vento: 0.9, espalhar: 0.3, densidade: 0.8, fuligem: 0.4 };
@@ -78,14 +79,6 @@ const FRAGMENT = `${SHAPE}
     gl_FragColor = vec4(ink * mix(vec3(.3, .33, .41), vec3(1.25, 1.18, 1.05), clamp(light, 0., 1.)), a);
     #include <tonemapping_fragment>
   }`;
-// Sombra: só o miolo denso, que encolhe e some conforme a fumaça fica rala.
-const SHADOW = `${SHAPE}
-  void main() {
-    float r = length(vAt);
-    if (r > 1. || thick(r, cloud(vAt)) * uInk.x * (1. - vLife.x * 1.25) < .3) discard;
-    gl_FragColor = vec4(1.);
-  }`;
-
 export function createSmoke({ max = 360, params = SMOKE } = {}) {
   const g = new T.InstancedBufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
@@ -96,23 +89,10 @@ export function createSmoke({ max = 360, params = SMOKE } = {}) {
   g.instanceCount = max;
   const uniforms = { uNow: { value: 0 }, uMove: { value: new T.Vector4() }, uInk: { value: new T.Vector4() }, uNoise: { value: noiseTexture() }, uSun: { value: new T.Vector3(-0.55, 0.95, 0.32).normalize() } };
   const object = new T.Mesh(g, new T.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false }));
-  object.customDepthMaterial = new T.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: SHADOW, side: T.DoubleSide });
-  object.material.shadowSide = T.DoubleSide;
   object.frustumCulled = false;
-  object.castShadow = true;
   object.renderOrder = 5;
   object.visible = false;
   let head = 0, now = 0, until = 0;
-  /** Diz ao palco por onde anda a sombra: add(x, y, z, raio) para cada baforada viva. A folga cobre o balanço. */
-  object.userData.shadowAreas = add => {
-    const b = birth.array, l = look.array;
-    for (let k = 0; k < b.length; k += 4) {
-      const age = now - b[k + 3], u = age / l[k];
-      if (u < 0 || u > 0.7) continue; // no fim da vida já não projeta sombra
-      add(b[k] + params.vento * (age - 0.7 * (1 - Math.exp(-age * 1.4))), b[k + 1] + params.subida * ((1 - Math.exp(-age * 2.6)) * 0.75 * l[k + 3] + age * 0.5), b[k + 2] - 0.35 * params.vento * age,
-        l[k + 1] * 1.42 * (0.24 + 1.15 * Math.sqrt(u) + 0.35 * u) + 0.5);
-    }
-  };
   return {
     object, params,
     /** power: 1 = trabalhando, 0.5 = em repouso. */

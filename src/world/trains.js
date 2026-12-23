@@ -5,8 +5,8 @@ import { createSmoke } from '../components/smoke.js';
 import { sampleTrain, RUNNING, LOCO } from '../core/sim.js';
 import { RAIL_TOP } from './rails.js';
 
-export function buildTrains(sim, scene) {
-  const make = { loco: t => createLocomotive(t.spec), tender: (t, v) => createTender(t.spec, v.axle), wagon: (t, v) => createWagon(v.axle) };
+export function buildTrains(sim, scene, add) {
+  const make = { loco: t => createLocomotive(t.spec, add), tender: (t, v) => createTender(t.spec, v.axle, add), wagon: (t, v) => createWagon(v.axle, add) };
   const views = sim.trains.map(t => t.vehicles.map(v => {
     const model = make[v.kind](t, v);
     scene.add(model.object);

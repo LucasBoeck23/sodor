@@ -36,13 +36,22 @@ export function createGround(field) {
   const depth = new T.MeshDepthMaterial();
   depth.onBeforeCompile = lift('surf().x');
 
-  const patches = new Map();
+  const patches = new Map(), grids = new Map();
+  /** Os pontos são os mesmos em todo bloco de igual tamanho: uma cópia só. */
+  function grid(w, d, step, nx, nz) {
+    const key = `${w},${d},${step}`;
+    if (!grids.has(key)) {
+      const pos = new Float32Array(nx * nz * 3);
+      for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 3) { pos[k] = Math.min(w, i * step); pos[k + 2] = Math.min(d, j * step); }
+      grids.set(key, new T.BufferAttribute(pos, 3));
+    }
+    return grids.get(key);
+  }
   /** Quadrados inteiros debaixo da água nunca aparecem, então ficam de fora do bloco. */
   function patch(w, d, step, x, z) {
     const key = `${w},${d},${step},${x},${z}`;
     if (!patches.has(key)) {
-      const nx = Math.ceil(w / step) + 1, nz = Math.ceil(d / step) + 1, pos = new Float32Array(nx * nz * 3), idx = [];
-      for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k += 3) { pos[k] = Math.min(w, i * step); pos[k + 2] = Math.min(d, j * step); }
+      const nx = Math.ceil(w / step) + 1, nz = Math.ceil(d / step) + 1, idx = [];
       const deep = (i, j) => field.heights[Math.min(H, z + H / 2 + j * step) * field.nx + Math.min(W, x + W / 2 + i * step)] < -0.6;
       for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
         const a = j * nx + i, b = a + 1, c = a + nx;
@@ -50,7 +59,7 @@ export function createGround(field) {
         idx.push(a, c, b, b, c, c + 1);
       }
       const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.BufferAttribute(pos, 3));
+      g.setAttribute('position', grid(w, d, step, nx, nz));
       g.setIndex(new T.BufferAttribute(new Uint16Array(idx), 1));
       g.boundingSphere = new T.Sphere(new T.Vector3(w / 2, 13, d / 2), Math.hypot(w / 2, d / 2, 17));
       patches.set(key, g);

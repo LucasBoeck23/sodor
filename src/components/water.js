@@ -49,7 +49,8 @@ function survey(h, nx, nz) {
 
 /** river(x, z) devolve { along, across, mask, wake } ou null fora do rio. */
 export function createWater(field, width, depth, { river = () => null, params = WATER } = {}) {
-  const { nx: NX, nz: NZ, heights: h } = field, W = NX - 1, H = NZ - 1, { dist, sea } = survey(h, NX, NZ);
+  const { nx: NX, nz: NZ, heights: h } = field, W = NX - 1, H = NZ - 1;
+  let { dist, sea } = survey(h, NX, NZ);
   const bed = new Uint8Array(NX * NZ);
   for (let i = 0; i < bed.length; i++) bed[i] = Math.max(0, Math.min(255, (h[i] + 2.5) / 3.5 * 255));
   const tex = new T.DataTexture(bed, NX, NZ, T.RedFormat);
@@ -115,9 +116,9 @@ export function createWater(field, width, depth, { river = () => null, params = 
   };
 
   // Malha fina onde há onda ou correnteza, placas grandes ao largo, nada sob a terra firme.
-  // Cortada em blocos: os que estão fora da tela não são processados.
+  // Cortada em blocos, e cada fileira de blocos é uma malha: um pedido por fileira, só do trecho à vista.
   let pos, aSea, aFlow, idx, seen;
-  const BIG = 4, BLOCK = 64, object = new T.Group();
+  const BIG = 4, BLOCK = 64, object = new T.Group(), rows = [];
   const vertex = (x, z) => {
     const key = (x + 4096) * 8192 + z + 4096;
     if (seen.has(key)) return seen.get(key);
@@ -137,13 +138,18 @@ export function createWater(field, width, depth, { river = () => null, params = 
     }
     return [low, near];
   };
-  for (let z0 = -depth / 2; z0 < depth / 2; z0 += BLOCK) for (let x0 = -width / 2; x0 < width / 2; x0 += BLOCK) {
-    pos = []; aSea = []; aFlow = []; idx = []; seen = new Map();
-    for (let z = z0; z < Math.min(depth / 2, z0 + BLOCK); z += BIG) for (let x = x0; x < Math.min(width / 2, x0 + BLOCK); x += BIG) {
-      const [low, near] = scan(x, z, BIG);
-      if (low > 0.6) continue;
-      if (near > 13.5) { quad(x, z, BIG); continue; }
-      for (let b = 0; b < BIG; b++) for (let a = 0; a < BIG; a++) if (scan(x + a, z + b, 1)[0] <= 0.6) quad(x + a, z + b, 1);
+  for (let z0 = -depth / 2; z0 < depth / 2; z0 += BLOCK) {
+    pos = []; aSea = []; aFlow = []; idx = [];
+    const ends = []; // onde termina o índice de cada bloco
+    for (let x0 = -width / 2; x0 < width / 2; x0 += BLOCK) {
+      seen = new Map();
+      for (let z = z0; z < Math.min(depth / 2, z0 + BLOCK); z += BIG) for (let x = x0; x < Math.min(width / 2, x0 + BLOCK); x += BIG) {
+        const [low, near] = scan(x, z, BIG);
+        if (low > 0.6) continue;
+        if (near > 13.5) { quad(x, z, BIG); continue; }
+        for (let b = 0; b < BIG; b++) for (let a = 0; a < BIG; a++) if (scan(x + a, z + b, 1)[0] <= 0.6) quad(x + a, z + b, 1);
+      }
+      ends.push(idx.length);
     }
     if (!idx.length) continue;
     const g = new T.BufferGeometry();
@@ -152,12 +158,29 @@ export function createWater(field, width, depth, { river = () => null, params = 
     g.setAttribute('aSea', new T.Float32BufferAttribute(aSea, 4));
     g.setAttribute('aFlow', new T.Float32BufferAttribute(aFlow, 2));
     g.setIndex(idx);
+    g.computeBoundingSphere();
+    for (const a of [...Object.values(g.attributes), g.index]) a.onUpload(function () { this.array = null; }); // já está na placa de vídeo
     const mesh = new T.Mesh(g, mat);
     mesh.receiveShadow = true;
     mesh.renderOrder = 3; // por último: a terra já tapou o que não aparece
     object.add(mesh);
+    rows.push({ mesh, z0, ends });
   }
-  return { object, params, update(dt, t) {
+  /** Metade da caixa, em x e z, que a tela cobre no nível do mar. A folga cobre a onda e a altura da mira. */
+  function show(view) {
+    const hw = view.size / 2 * view.aspect, hd = view.size / 2 / Math.sin(view.el), c = Math.abs(Math.cos(view.az)), s = Math.abs(Math.sin(view.az));
+    // Com a mira acima do mar, a tela alcança um ponto mais adiante.
+    const slip = Math.abs(view.y) / Math.tan(view.el) + 3, hx = hw * c + hd * s + slip, hz = hw * s + hd * c + slip;
+    for (const { mesh, z0, ends } of rows) {
+      const a = Math.max(0, Math.floor((view.x - hx + width / 2) / BLOCK)), b = Math.min(ends.length - 1, Math.floor((view.x + hx + width / 2) / BLOCK));
+      const from = a > 0 ? ends[Math.min(a, ends.length) - 1] : 0, count = b >= a ? ends[b] - from : 0;
+      mesh.visible = count > 0 && z0 <= view.z + hz && z0 + BLOCK >= view.z - hz;
+      mesh.geometry.setDrawRange(from, count);
+    }
+  }
+  pos = aSea = aFlow = idx = seen = dist = sea = null; // só serviam para montar a malha
+  return { object, params, update(dt, t, view) {
+    if (view) show(view);
     u.uT.value = t;
     u.uSpeed.value = params.ritmo;
     u.uP.value.set(params.ondas, params.espuma, params.correnteza, params.brilho);

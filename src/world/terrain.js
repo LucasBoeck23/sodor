@@ -162,20 +162,24 @@ export function computeStrip(edges, j0, j1) {
   return { heights: h.slice(from, from + m), dist: dist.slice(from, from + m), colors, mask };
 }
 
-export async function createTerrain(edges, pool) {
-  markTunnels(edges);
+/** Junta as faixas. Cores e máscara viram textura e somem ao sair daqui. */
+async function survey(edges, pool) {
   const n = NX * NZ, heights = new Float32Array(n), dist = new Float32Array(n), colors = new Float32Array(n * 3), mask = new Float32Array(n);
   const slim = edges.map(({ p, count, station, tunnel }) => ({ p, count, station, tunnel })), ROWS = 16, jobs = [];
   for (let j = 0; j < NZ; j += ROWS) jobs.push(pool.run('faixa', { edges: slim, j0: j, j1: Math.min(NZ, j + ROWS) }).then(s => {
     heights.set(s.heights, j * NX); dist.set(s.dist, j * NX); mask.set(s.mask, j * NX); colors.set(s.colors, j * NX * 3);
   }));
   await Promise.all(jobs);
+  return { dist, heights, field: createField({ nx: NX, nz: NZ, heights, colors, mask }) };
+}
 
+export async function createTerrain(edges, pool) {
+  markTunnels(edges);
+  const { dist, heights, field } = await survey(edges, pool);
   const bil = (arr, x, z) => {
     x = clamp(x + W / 2, 0, W - 0.001); z = clamp(z + H / 2, 0, H - 0.001);
     const i = x | 0, j = z | 0, u = x - i, w = z - j, k = j * NX + i;
     return (arr[k] * (1 - u) + arr[k + 1] * u) * (1 - w) + (arr[k + NX] * (1 - u) + arr[k + NX + 1] * u) * w;
   };
-  const field = createField({ nx: NX, nz: NZ, heights, colors, mask });
   return { field, roadDist, clearGrass: field.clear, height: (x, z) => bil(heights, x, z), trackDist: (x, z) => bil(dist, x, z) };
 }

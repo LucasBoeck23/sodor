@@ -3,6 +3,7 @@ import * as T from '../../vendor/three.min.js';
 import { Bag, enamel } from '../engine/geo.js';
 import { frameAt } from '../core/track.js';
 import { riverDist } from './terrain.js';
+import { part } from '../components/train-parts.js';
 import { signalClear } from '../core/sim.js';
 
 export const RAIL_TOP = 0.42; // altura do topo do trilho sobre o eixo da via
@@ -25,7 +26,7 @@ function frames(e, s0, s1, step = 1) {
 }
 
 /** bag e steel recebem as peças fixas; world e live são os grupos parado e móvel da cena. */
-export function buildRails(sim, terrain, { bag, steel, world, live }) {
+export function buildRails(sim, terrain, { bag, steel, world, live, add = part }) {
   for (const e of sim.edges) {
     const wet = i => riverDist(e.p[i * 3], e.p[i * 3 + 2]) < 10.5;
     for (const [a, b] of intervals(e, i => !wet(i)))
@@ -44,7 +45,7 @@ export function buildRails(sim, terrain, { bag, steel, world, live }) {
     for (let i = 1; i <= e.count; i++)
       if (e.tunnel[i] !== e.tunnel[i - 1]) portal(bag, frameAt(e, i * e.len / e.count), e.tunnel[i] ? 1 : -1, world);
   }
-  return { signals: buildSignals(sim, bag, live), switches: buildSwitches(sim, bag, live) };
+  return { signals: buildSignals(sim, bag, live, add), switches: buildSwitches(sim, bag, live, add) };
 }
 
 function viaduct(e, a, b, bag) {
@@ -111,7 +112,10 @@ export function ease(value, goal, k) {
   return Math.abs(goal - next) < 0.002 ? goal : next;
 }
 
-function buildSignals(sim, posts, scene) {
+const PLAIN = { cast: false, receive: false };
+
+function buildSignals(sim, posts, scene, add) {
+  const red = new T.MeshBasicMaterial({ color: 0xff3322 }), green = new T.MeshBasicMaterial({ color: 0x3dff8a });
   // O braço aponta sempre para fora da via.
   const [armR, armL] = [1, -1].map(d => new Bag().box(1.35, 0.3, 0.07, 0xd23a2c, 0.72 * d, 0, 0).box(0.2, 0.31, 0.08, 0xf5f0e4, 1.1 * d, 0, 0)
     .cyl(0.17, 0.17, 0.1, 10, 0x222222, 0, 0, 0, Math.PI / 2).geometry());
@@ -123,20 +127,19 @@ function buildSignals(sim, posts, scene) {
     posts.at(x, f.y - 0.3, z, ry).cyl(0.1, 0.14, 4.6, 8, 0xf2ede0, 0, 2.3, 0).cyl(0.17, 0.17, 0.5, 8, 0x2b2b2e, 0, 0.25, 0)
       .cyl(0, 0.17, 0.4, 8, 0xb8322a, 0, 4.8, 0).box(0.5, 0.5, 0.5, 0x77706a, 0, 0.1, 0).box(0.3, 0.34, 0.2, 0x26262a, -0.22, 3.7, 0);
     for (let i = 0; i < 9; i++) posts.box(0.34, 0.04, 0.04, 0x3a3a3e, 0, 0.7 + i * 0.36, -0.16);
-    const m = new T.Mesh(o > 0 ? armL : armR, enamel);
+    const m = add(o > 0 ? armL : armR, scene, enamel, { receive: false });
     m.position.set(x + Math.sin(ry) * 0.18, f.y + 3.75, z + Math.cos(ry) * 0.18);
     m.rotation.set(0, ry, 0, 'YXZ');
-    m.castShadow = true;
-    const lamp = new T.Mesh(lampGeo, new T.MeshBasicMaterial({ color: 0xff3322 }));
+    const lamp = add(lampGeo, scene, red, PLAIN);
     lamp.position.set(x + Math.sin(ry) * 0.16 - Math.cos(ry) * 0.22, f.y + 3.4, z + Math.cos(ry) * 0.16 + Math.sin(ry) * 0.22);
-    scene.add(m, lamp);
+    m.updateMatrixWorld(true); lamp.updateMatrixWorld(true);
     list.push({ e, m, lamp, a: 0, open: false, down: o > 0 ? 0.85 : -0.85 });
   }
   return {
     update(dt) {
       for (let i = 0; i < list.length; i++) {
         const s = list[i], open = signalClear(sim, s.e);
-        if (open !== s.open) s.lamp.material.color.setHex((s.open = open) ? 0x3dff8a : 0xff3322);
+        if (open !== s.open) s.lamp.material = (s.open = open) ? green : red;
         const goal = open ? s.down : 0;
         if (s.a === goal) continue;
         s.a = ease(s.a, goal, dt * 7);
@@ -147,7 +150,8 @@ function buildSignals(sim, posts, scene) {
   };
 }
 
-function buildSwitches(sim, base, scene) {
+function buildSwitches(sim, base, scene, add) {
+  const free = new T.MeshLambertMaterial({ color: 0xffc83d, emissive: 0x6a4300 }), busy = new T.MeshLambertMaterial({ color: 0x9aa0a6, emissive: 0x222428 });
   const list = [];
   const s = new T.Shape();
   s.moveTo(-0.32, -1.3); s.lineTo(-0.32, 0.2); s.lineTo(-0.85, 0.2); s.lineTo(0, 1.4); s.lineTo(0.85, 0.2); s.lineTo(0.32, 0.2); s.lineTo(0.32, -1.3);
@@ -162,11 +166,11 @@ function buildSwitches(sim, base, scene) {
     const dirs = node.outs.map(id => { const g = frameAt(sim.edges[id], 13); return Math.atan2(g.x - f.x, g.z - f.z); });
     const lx = f.x + f.lx * 2.6, lz = f.z + f.lz * 2.6;
     base.at(lx, f.y, lz, f.ry).box(0.7, 0.35, 0.9, 0x3b3f45, 0, 0.05, 0).box(2.4, 0.08, 0.14, 0x55585c, -1.4, 0.1, 0.1);
-    const lev = new T.Mesh(lever, enamel); lev.position.set(lx, f.y + 0.15, lz); lev.rotation.set(0, f.ry, 0, 'YXZ'); lev.castShadow = true;
-    const bl = new T.Mesh(bladeGeo, enamel); bl.position.set(f.x, f.y, f.z); bl.rotation.y = f.ry;
-    const mark = new T.Mesh(arrow, new T.MeshLambertMaterial({ color: 0xffc83d, emissive: 0x6a4300 }));
+    const lev = add(lever, scene, enamel, { receive: false }); lev.position.set(lx, f.y + 0.15, lz); lev.rotation.set(0, f.ry, 0, 'YXZ');
+    const bl = add(bladeGeo, scene, enamel, PLAIN); bl.position.set(f.x, f.y, f.z); bl.rotation.y = f.ry;
+    const mark = add(arrow, scene, free, PLAIN);
     mark.position.set(f.x, f.y + 6, f.z); mark.rotation.y = dirs[node.sw];
-    scene.add(lev, bl, mark);
+    for (const o of [lev, bl, mark]) o.updateMatrixWorld(true);
     list.push({ node, f, dirs, lev, bl, mark, a: -1, locked: null, side: Math.sign(dirs[1] - dirs[0]) });
   }
   return {
@@ -190,8 +194,7 @@ function buildSwitches(sim, base, scene) {
         const locked = w.node.lockedBy >= 0;
         if (locked === w.locked) continue;
         w.locked = locked;
-        w.mark.material.color.setHex(locked ? 0x9aa0a6 : 0xffc83d);
-        w.mark.material.emissive.setHex(locked ? 0x222428 : 0x6a4300);
+        w.mark.material = locked ? busy : free;
       }
     },
   };

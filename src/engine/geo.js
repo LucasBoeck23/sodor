@@ -2,6 +2,8 @@
 // A lista é leve, pode ser cortada em blocos e expandida em malha depois, inclusive em outro núcleo.
 import * as T from '../../vendor/three.min.js';
 import { SKIN, skinned, skinByte } from './skins.js';
+import { enameled } from './enamel.js';
+import { compact, seenFirst } from './unseen.js';
 
 export function rng(seed) {
   let s = seed;
@@ -13,9 +15,10 @@ const MAKE = {
   b: (w, h, d) => new T.BoxGeometry(w, h, d),
   c: (rt, rb, h, seg) => new T.CylinderGeometry(rt, rb, h, seg),
   s: (r, detail) => new T.SphereGeometry(r, 6 + detail * 3, 4 + detail * 2),
+  t: (r, tube, arc, seg, sides = 6) => new T.TorusGeometry(r, tube, sides, seg, arc),
   r: (w, h, d) => new T.ExtrudeGeometry(new T.Shape([new T.Vector2(-w / 2, 0), new T.Vector2(w / 2, 0), new T.Vector2(0, h)]), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2),
 };
-const LOW = { c: a => [a[0], a[1], a[2], Math.max(4, Math.min(a[3], Math.max(a[0], a[1]) > 1 ? 18 : 6))], s: a => [a[0], 0] };
+const LOW = { c: a => [a[0], a[1], a[2], Math.max(4, Math.min(a[3], Math.max(a[0], a[1]) > 1 ? 18 : 6))], s: a => [a[0], 0], t: a => [a[0], a[1], a[2], Math.ceil(a[3] / 2), 3] };
 const shapes = new Map();
 function shape(kind, args) {
   const key = kind + args;
@@ -23,12 +26,24 @@ function shape(kind, args) {
   if (!g) { shapes.set(key, g = MAKE[kind](...args)); g.userData.d = { kind, args }; }
   return g;
 }
+/** Anel ou arco de raio r e grossura tube, no plano xy. */
+export function ring(r, tube, arc = Math.PI * 2, seg = 16) {
+  const g = shape('t', [r, tube, arc, seg]);
+  g.userData.thick = tube * 2; // de longe, o que conta é a grossura do fio
+  return g;
+}
 /** Versão que atravessa para outro núcleo: parâmetros para formas básicas, vértices para as demais. */
-const describe = g => g.userData.d ?? { pos: g.attributes.position.array, nor: g.attributes.normal.array, idx: g.index && g.index.array };
+const describe = g => g.userData.d ?? lean(g);
+/** Malha da forma sem vértices repetidos, feita uma vez por forma. */
+const leans = new WeakMap();
+function lean(g) {
+  if (!leans.has(g)) leans.set(g, compact({ pos: g.attributes.position.array, nor: g.attributes.normal.array, idx: g.index && g.index.array }));
+  return leans.get(g);
+}
 function resolve(d, low) {
   if (d.pos) return d;
-  const g = shape(d.kind, low && LOW[d.kind] ? LOW[d.kind](d.args) : d.args);
-  return { pos: g.attributes.position.array, nor: g.attributes.normal.array, idx: g.index && g.index.array };
+  const args = low && LOW[d.kind] ? LOW[d.kind](d.args) : d.args;
+  return { ...lean(shape(d.kind, args)), kind: d.kind, args };
 }
 
 const v = new T.Vector3(), local = new T.Matrix4(), full = new T.Matrix4(), q = new T.Quaternion(), eu = new T.Euler(), one = new T.Vector3(1, 1, 1);
@@ -40,6 +55,22 @@ export class Bag {
   at(x = 0, y = 0, z = 0, ry = 0, s = 1) {
     this.m.compose(v.set(x, y, z), q.setFromEuler(eu.set(0, ry, 0)), new T.Vector3(s, s, s));
     this.surface = 0;
+    return this;
+  }
+
+  /** Desenha uma parte com origem própria, dentro da origem atual; depois volta ao que era. */
+  inside(x, y, z, ry, s, draw) {
+    const was = this.m, surface = this.surface;
+    this.m = new T.Matrix4().compose(v.set(x, y, z), q.setFromEuler(eu.set(0, ry, 0)), new T.Vector3(s, s, s)).premultiply(was);
+    this.surface = 0;
+    draw(this);
+    this.m = was; this.surface = surface;
+    return this;
+  }
+
+  /** Muda a origem para dentro da atual, com inclinação em x. Vale até o próximo at(). */
+  tilted(x, y, z, rx) {
+    this.m = new T.Matrix4().compose(v.set(x, y, z), q.setFromEuler(eu.set(rx, 0, 0)), one).premultiply(this.m);
     return this;
   }
 
@@ -121,9 +152,12 @@ export class Bag {
     return out;
   }
 
+  /** Solta as peças depois de split: na abertura isso são muitos MB que ninguém mais usa. */
+  clear() { this.geoms = []; this.ops = []; this.lookup.clear(); }
+
   /** detail: o mesmo de expand (low, min). */
   geometry(detail) {
-    const e = expand({ geoms: this.geoms.map(describe), ops: this.ops }, detail), g = new T.BufferGeometry();
+    const e = expand({ geoms: this.geoms.map(g => ({ ...describe(g), radius: g.boundingSphere.radius, thick: thickness(g) })), ops: this.ops }, detail), g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(e.position, 3));
     g.setAttribute('normal', new T.BufferAttribute(e.normal, 4, true));
     g.setAttribute('color', new T.BufferAttribute(e.color, 4, true));
@@ -132,7 +166,7 @@ export class Bag {
     // Só é montada na primeira vez que for preciso.
     let far = null;
     if (!detail) g.userData.far = () => {
-      if (!far) { far = this.geometry({ low: true, min: 0.12 }); if (!far.index.count) far = g; else far.userData.near = g; }
+      if (!far) { far = this.geometry({ low: true, min: 0.05, thin: 0.045 }); if (!far.index.count) far = g; else far.userData.near = g; }
       return far;
     };
     return g;
@@ -146,8 +180,22 @@ export class Bag {
 }
 /** Medida do meio entre largura, altura e fundo: a grossura com que uma ripa ou haste aparece na tela. */
 function thickness(g) {
+  if (g.userData.thick) return g.userData.thick;
   if (!g.boundingBox) g.computeBoundingBox();
   return g.boundingBox.getSize(v).toArray().sort((a, b) => a - b)[1];
+}
+/** Junta pacotes em um só. */
+export function join(packs) {
+  if (packs.length === 1) return packs[0];
+  const geoms = [], ops = new Float32Array(packs.reduce((n, p) => n + p.ops.length, 0));
+  let at = 0;
+  for (const p of packs) {
+    ops.set(p.ops, at);
+    for (let i = 0; i < p.ops.length; i += OP) ops[at + i] += geoms.length;
+    at += p.ops.length;
+    for (const g of p.geoms) geoms.push(g);
+  }
+  return { geoms, ops };
 }
 /** Corta um pacote em 2 x 2, para a câmera de perto não processar o bloco inteiro. */
 export function quarter({ geoms, ops }) {
@@ -162,8 +210,9 @@ const OP = 15, IDENTITY = new T.Matrix4().elements;
 /**
  * Transforma peças em malha. Função pura: roda igual aqui ou em outro núcleo.
  * low = formas com menos lados; min = ignora peças com raio menor que isso; thin = ignora as mais finas que isso.
+ * still = a peça nunca se mexe: as faces que a câmera nunca vê vão para o fim do índice, e seen diz onde elas começam.
  */
-export function expand({ geoms, ops }, { low = false, min = 0, thin = 0 } = {}) {
+export function expand({ geoms, ops }, { low = false, min = 0, thin = 0, still = false } = {}) {
   const parts = geoms.map(d => resolve(d, low)), keep = [], c = new T.Color();
   let nv = 0, ni = 0;
   for (let i = 0; i < ops.length; i += OP) {
@@ -174,7 +223,7 @@ export function expand({ geoms, ops }, { low = false, min = 0, thin = 0 } = {}) 
   }
   const position = new Float32Array(nv * 3), normal = new Int8Array(nv * 4), color = new Uint8Array(nv * 4).fill(255);
   const index = nv < 65536 ? new Uint16Array(ni) : new Uint32Array(ni);
-  const m = new Float64Array(12);
+  const m = new Float64Array(12), buried = still && burier({ geoms, ops }, parts, keep), hidden = still && new Uint8Array(ni / 3);
   let vo = 0, io = 0;
   for (const i of keep) {
     const { pos, nor, idx } = parts[ops[i]], n = pos.length / 3;
@@ -192,13 +241,60 @@ export function expand({ geoms, ops }, { low = false, min = 0, thin = 0 } = {}) 
       normal[w + 2] = m[2] * nx + m[5] * ny + m[8] * nz;
       color[w] = r; color[w + 1] = g; color[w + 2] = b; color[w + 3] = alpha;
     }
+    if (still) {
+      const inside = buried(i);
+      for (let k = 0, t = io / 3; k < idx.length; k += 3, t++) {
+        const a = vo + idx[k], b = vo + idx[k + 1], d = vo + idx[k + 2];
+        hidden[t] = (normal[a * 4 + 1] < DOWN && normal[b * 4 + 1] < DOWN && normal[d * 4 + 1] < DOWN) || inside(position, a * 3, b * 3, d * 3) ? 1 : 0;
+      }
+    }
     if (idx) for (let k = 0; k < idx.length; k++) index[io++] = vo + idx[k];
     else for (let k = 0; k < n; k++) index[io++] = vo + k;
     vo += n;
   }
-  return { position, normal, color, index };
+  let t = 0;
+  const seen = still ? seenFirst(index, () => hidden[t++]) : index.length;
+  return { position, normal, color, index, seen };
+}
+const DOWN = -0.97 * 127; // mais inclinada que isso, a face poderia aparecer com a câmera bem baixa
+
+/**
+ * Descobre faces enterradas: as que ficam inteiras dentro de uma caixa ou de um cilindro vizinho.
+ * Devolve, para cada peça, um teste por triângulo.
+ */
+function burier({ geoms, ops }, parts, keep) {
+  const CELL = 4, EPS = 0.01, grid = new Map(), solids = [];
+  const ball = i => {
+    const [x, y, z] = geoms[ops[i]].center, r = geoms[ops[i]].radius * Math.hypot(ops[i + 2], ops[i + 3], ops[i + 4]);
+    return { x: ops[i + 2] * x + ops[i + 5] * y + ops[i + 8] * z + ops[i + 11], y: ops[i + 3] * x + ops[i + 6] * y + ops[i + 9] * z + ops[i + 12], z: ops[i + 4] * x + ops[i + 7] * y + ops[i + 10] * z + ops[i + 13], r };
+  };
+  const cells = (b, fn) => { for (let u = Math.floor((b.x - b.r) / CELL); u <= Math.floor((b.x + b.r) / CELL); u++) for (let w = Math.floor((b.z - b.r) / CELL); w <= Math.floor((b.z + b.r) / CELL); w++) fn(u * 65536 + w); };
+  for (const i of keep) {
+    const { kind, args } = parts[ops[i]], b = ball(i);
+    if ((kind !== 'b' && kind !== 'c') || b.r < 0.25) continue; // peça miúda não esconde ninguém
+    const s = { i, b, kind, args, s2: ops[i + 2] ** 2 + ops[i + 3] ** 2 + ops[i + 4] ** 2, chord: kind === 'c' ? Math.cos(Math.PI / args[3]) : 0, stamp: -1 };
+    solids.push(s);
+    cells(b, key => { const list = grid.get(key); list ? list.push(s) : grid.set(key, [s]); });
+  }
+  const holds = (s, p, k) => {
+    const o = s.i, dx = p[k] - ops[o + 11], dy = p[k + 1] - ops[o + 12], dz = p[k + 2] - ops[o + 13], [a, b, c] = s.args;
+    const y = (ops[o + 5] * dx + ops[o + 6] * dy + ops[o + 7] * dz) / s.s2, x = (ops[o + 2] * dx + ops[o + 3] * dy + ops[o + 4] * dz) / s.s2, z = (ops[o + 8] * dx + ops[o + 9] * dy + ops[o + 10] * dz) / s.s2;
+    if (s.kind === 'b') return Math.abs(x) < a / 2 - EPS && Math.abs(y) < b / 2 - EPS && Math.abs(z) < c / 2 - EPS;
+    return Math.abs(y) < c / 2 - EPS && Math.hypot(x, z) < (b + (a - b) * (y / c + 0.5)) * s.chord - EPS * 2;
+  };
+  return i => {
+    const me = ball(i), near = [];
+    cells(me, key => { for (const s of grid.get(key) ?? []) {
+      if (s.i === i || s.stamp === i) continue;
+      s.stamp = i;
+      if (Math.hypot(s.b.x - me.x, s.b.y - me.y, s.b.z - me.z) < s.b.r + me.r) near.push(s);
+    } });
+    return (p, a, b, c) => near.some(s => holds(s, p, a) && holds(s, p, b) && holds(s, p, c));
+  };
 }
 
 export const matte = skinned(new T.MeshLambertMaterial({ vertexColors: true }));
-export const enamel = new T.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x555555 });
+/** Mesmo visual de matte, só para árvores. Um material usado por malhas comuns e instanciadas é reconfigurado a cada alternância. */
+export const foliage = skinned(new T.MeshLambertMaterial({ vertexColors: true }));
+export const enamel = enameled(new T.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x555555 }));
 export const steel = new T.MeshPhongMaterial({ vertexColors: true, shininess: 80, specular: 0x666666 });

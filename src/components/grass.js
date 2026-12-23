@@ -155,7 +155,7 @@ export function createGrass(field, { count = 176, params = GRASS } = {}) {
   const split = v.length / 3; // de longe, cada folha é um triângulo só
   for (let i = 0; i < 3; i++) for (const [side, h] of [[-1, 0], [1, 0], [0, 1]]) v.push(i, side, h);
   return { params, ...createCarpet(field, geometryOf(v, 'blade', 3), {
-    count, base: 0.125, limits: { near: 130, far: 230 }, lod: { at: 72, split }, attributes: 'attribute vec3 blade;',
+    count, base: 0.125, limits: { near: 200, far: 470 }, lod: { at: 72, split }, attributes: 'attribute vec3 blade;',
     set(a, b) { a.set(params.altura, params.largura, params.vento, params.variacao); b.set(params.manchas, params.brilho, 0, 0); },
     body: `
         float zone = patches(at), h = blade.z, spin = rnd.z * 6.283 + blade.x * 2.2;
@@ -192,7 +192,7 @@ export function createFlowers(field, { count = 80, params = FLOWERS } = {}) {
   for (let i = 0; i < PETALS; i++) strip(2, i / PETALS * Math.PI * 2, [[0.08, 0], [0.7, 1], [1, 0]]);
   for (let i = 0; i < 3; i++) tri(3, [i * 2.094, 0, 0], [i * 2.094, 1, 0], [(i + 1) * 2.094, 1, 0]);
   return { params, ...createCarpet(field, geometryOf(v, 'part', 4), {
-    count, base: 0.27, limits: { near: 95, far: 170 }, lod: { at: 36, split }, attributes: 'attribute vec4 part;',
+    count, base: 0.27, limits: { near: 180, far: 400 }, lod: { at: 36, split }, attributes: 'attribute vec4 part;',
     set(a) { a.set(params.quantidade, params.tamanho, params.altura, 0); },
     body: `
         float zone = patches(at * 1.9 + 31.), pick = fract(sin(dot(floor(at / 7. + .35 * sin(at.yx * .3)), vec2(12.99, 78.23))) * 437.58);

@@ -15,6 +15,7 @@ import { createWagon } from './components/wagon.js';
 import { createBoat } from './components/boat.js';
 import { house, church, station, freightYard, waterTower, lighthouse, windmill, castle, roundhouse, barn } from './components/buildings.js';
 import { rock, reeds, lilies, crop, haystack, well, lamp, cart } from './components/props.js';
+import { bench } from './components/furniture.js';
 import { person, sheep } from './components/figures.js';
 import { TRAINS, CARGOS } from './core/map.js';
 import { noise, smooth } from './world/terrain.js';
@@ -113,7 +114,7 @@ const ITEMS = {
     boats.forEach((b, i) => { b.object.position.x = i * 6 - 3; root.add(b.object); });
     return (dt, t) => boats.forEach(b => b.update(dt, t));
   } },
-  'Pessoas e ovelhas': { size: 7, y: 0.6, build: still(b => { const r = rng(8); for (let i = 0; i < 7; i++) person(b, r, i * 0.8 - 2.4, 0, 0); for (let i = 0; i < 3; i++) sheep(b.at(i * 1.8 - 1.8, 0, 2, i)); }) },
+  'Pessoas e ovelhas': { size: 7, y: 0.6, build: still(b => { const r = rng(8), who = [['chefe', 'parado'], ['carregador', 'parado'], ['mulher', 'parado'], ['homem', 'lendo'], ['crianca', 'acenando'], ['marujo', 'acenando'], ['mulher', 'sentado'], ['homem', 'sentado'], ['homem', 'parado']]; who.forEach(([role, pose], i) => person(b, r, i * 0.75 - 3, 0, 0, { role, pose, turn: 0.25 })); bench(b, 1.87, 0, 0.02, 0.25, 1.9); for (let i = 0; i < 3; i++) sheep(b.at(i * 1.8 - 1.8, 0, -2.2, i)); }) },
 };
 
 const plate = new T.Mesh(new T.CylinderGeometry(30, 30, 1, 64), new T.MeshLambertMaterial({ color: 0xb9a888 }));
