@@ -38,14 +38,6 @@ export function createCrowd(scene) {
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.frustumCulled = false; // o corte é feito aqui, peça por peça
     mesh.receiveShadow = b.receives;
-    mesh.userData.shadowAreas = add => {
-      if (!mesh.castShadow) return;
-      const s = mesh.geometry.boundingSphere ?? (mesh.geometry.computeBoundingSphere(), mesh.geometry.boundingSphere), e = mesh.instanceMatrix.array;
-      for (let i = 0, k = 0; i < mesh.count; i++, k += 16) {
-        const { x, y, z } = s.center;
-        add(e[k] * x + e[k + 4] * y + e[k + 8] * z + e[k + 12], e[k + 1] * x + e[k + 5] * y + e[k + 9] * z + e[k + 13], e[k + 2] * x + e[k + 6] * y + e[k + 10] * z + e[k + 14], s.radius);
-      }
-    };
     if (old) { mesh.instanceMatrix.array.set(old.instanceMatrix.array); scene.remove(old); old.dispose(); }
     b.changed = true;
     scene.add(mesh);

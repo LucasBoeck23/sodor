@@ -26,11 +26,20 @@ const PLAIN = {
   e: a => ['b', a.slice(0, 3)], d: a => ['c', LOW.c(a)], p: a => ['p', [a[0], a[1], a[2], 5, 1]], o: a => ['o', [a[0], a[1], a[2], 6, 4]],
   l: a => ['l', [Math.max(6, Math.ceil(a[0] / 2.5)), ...a.slice(1)]],
 };
+// Lados suficientes para a curva não mostrar as faces: a corda se afasta do círculo no máximo 0,02. Quem pede menos de 10 lados
+// quer mesmo a peça facetada (parafuso, torre de oito lados).
+const sides = (seg, r) => seg < 10 ? seg : Math.min(72, Math.max(seg, Math.ceil(22 * Math.sqrt(r))));
+const widest = flat => { let r = 0; for (let i = 0; i < flat.length; i += 2) r = Math.max(r, flat[i]); return r; };
+const ROUND = {
+  c: ([a, b, h, seg]) => [a, b, h, sides(seg, Math.max(a, b))], d: ([a, b, h, seg, k]) => [a, b, h, sides(seg, Math.max(a, b)), k],
+  l: ([seg, x, z, ...flat]) => [sides(seg, widest(flat) * Math.max(x, z)), x, z, ...flat], t: ([r, tube, arc, seg, ...more]) => [r, tube, arc, sides(seg, r * (arc / 6.283) ** 2), ...more],
+};
 const shapes = new Map();
-export function shape(kind, args) {
-  const key = kind + args;
+/** plain = true: sem arredondar mais do que foi pedido (versão de longe). */
+export function shape(kind, args, plain = false) {
+  const key = (plain ? '-' : '') + kind + args;
   let g = shapes.get(key);
-  if (!g) { shapes.set(key, g = MAKE[kind](...args)); g.userData.d = { kind, args }; }
+  if (!g) { shapes.set(key, g = MAKE[kind](...(plain || !ROUND[kind] ? args : ROUND[kind](args)))); g.userData.d = { kind, args }; }
   return g;
 }
 /** Anel ou arco de raio r e grossura tube, no plano xy. */
@@ -50,7 +59,7 @@ function lean(g) {
 function resolve(d, low) {
   if (d.pos) return d;
   const [kind, args] = low && PLAIN[d.kind] ? PLAIN[d.kind](d.args) : [d.kind, low && LOW[d.kind] ? LOW[d.kind](d.args) : d.args];
-  return { ...lean(shape(kind, args)), kind, args };
+  return { ...lean(shape(kind, args, low)), kind, args };
 }
 
 const v = new T.Vector3(), local = new T.Matrix4(), full = new T.Matrix4(), q = new T.Quaternion(), eu = new T.Euler(), one = new T.Vector3(1, 1, 1);

@@ -20,6 +20,7 @@ export async function createWorld(stage, sim, { repeat = 1 } = {}) {
   const rails = buildRails(sim, terrain, { bag, steel, world, live, add });
   const scenery = buildScenery(sim, terrain, { bag, world, live, add });
   const trains = buildTrains(sim, live, add);
+  stage.setMovers(trains.movers);
   const water = art.createWater(terrain.field, BOARD.w, BOARD.d, { river: riverAt }), grass = art.createGrass(terrain.field), flowers = art.createFlowers(terrain.field);
   const lights = bag.lights(), glows = createGlows(lights.filter(l => l[3] === 'poste').map(([x, y, z]) => [x, y, z, y > 11 && terrain.height(x, z) < y - 8 ? 5 : 1.5]));
   bakeLamps(lights, terrain.field);

@@ -15,7 +15,7 @@ import { station, freightYard, sign } from './models/station.js';
 import { church, waterTower, lighthouse, windmill, castle, roundhouse, warehouse } from './models/structures.js';
 import { way } from './way.js';
 import { paintBackdrop } from './backdrop.js';
-import { LENS } from './lens.js';
+import { LENS, PAPER } from './lens.js';
 
 backdrop.paint = paintBackdrop;
 // Tijolo e telha riscados à mão no cartão: maiores que os reais e irregulares.
@@ -48,5 +48,5 @@ export default {
   ...realista,
   createForests, createForest, prepareModel, MODELS, SPECIES, createGround, createGrass, createFlowers, createWater, way,
   house, barn, station, freightYard, sign, church, waterTower, lighthouse, windmill, castle, roundhouse, site: { ...realista.site, warehouse },
-  prepare(stage) { realista.prepare(stage); regrade(bulb); stage.setLens(LENS); },
+  prepare(stage) { realista.prepare(stage); regrade(bulb); stage.setLens(LENS, PAPER); },
 };

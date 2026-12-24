@@ -21,6 +21,8 @@ export function buildTrains(sim, scene, add) {
   const a = new Float32Array(3), b = new Float32Array(3), xs = new Float32Array(8), top = new T.Vector3(), last = new Float32Array(sim.trains.length);
   const drawn = new Float64Array(sim.trains.length).fill(-1); // distância já desenhada: trem parado não é recalculado
   return {
+    /** Área que cada veículo ocupa, para engine/steady.js. */
+    movers: views.flat().map(({ v, model }) => ({ object: model.object, wide: 1.5, long: v.axle + 2.2 })),
     /** Os veículos do trem i, da locomotiva para trás. */
     models: i => views[i].map(v => v.model),
     /** lag: quanto falta para o próximo passo da simulação, em segundos. O trem é desenhado esse tanto atrás, e assim anda liso em qualquer tela. */
